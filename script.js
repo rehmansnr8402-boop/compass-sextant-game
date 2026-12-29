@@ -50,6 +50,7 @@ let shoalWarning = false;
 let shoalHitTimer = 0;
 
 let score = 0;
+let currentLevel = 1;
 let rewardTimer = 0;
 let battery1 = 100;
 let battery2 = 100;
@@ -149,10 +150,11 @@ function drawOceanScene(time = 0) {
     drawIsland(island, t);
   }
 
-  // Animated wave layers
-  drawWaveLayer(horizonY + 18, 6, 0.018, t, "rgba(94, 234, 212, 0.16)");
-  drawWaveLayer(horizonY + 46, 9, 0.014, -t * 0.8, "rgba(20, 92, 122, 0.35)");
-  drawWaveLayer(horizonY + 84, 12, 0.011, t * 0.6, "rgba(7, 29, 46, 0.55)");
+  // Animated wave layers (calmer in Level 1)
+  const waveScale = currentLevel === 1 ? 0.65 : 1;
+  drawWaveLayer(horizonY + 18, 6 * waveScale, 0.018, t, "rgba(94, 234, 212, 0.16)");
+  drawWaveLayer(horizonY + 46, 9 * waveScale, 0.014, -t * 0.8, "rgba(20, 92, 122, 0.35)");
+  drawWaveLayer(horizonY + 84, 12 * waveScale, 0.011, t * 0.6, "rgba(7, 29, 46, 0.55)");
 
   // Horizon line
   ctx.strokeStyle = "rgba(212, 175, 55, 0.45)";
@@ -167,16 +169,21 @@ function drawOceanScene(time = 0) {
     updateAzimuthCompass();
     updateHorizonMirror();
     updateShoals(width, height, horizonY);
-    updateStorms(width, height, horizonY, t);
+    if (currentLevel > 1) {
+      updateStorms(width, height, horizonY, t);
+    }
     updateSeaLane();
     drawSeaLane(t);
     drawShoals(t);
-    drawStorms(t);
+    if (currentLevel > 1) {
+      drawStorms(t);
+    }
     drawPlayerShip(playerShip, t);
     drawCompassMotif(width / 2, horizonY - 56, (azimuthDeg * Math.PI) / 180);
     drawHorizonMirror(width - 130, horizonY - 72, horizonY);
     drawScoreBadge();
     drawDualBatteryGauge();
+    drawLevelBadge(width);
     if (shoalWarning || shoalHitTimer > 0) {
       drawShoalWarningBanner(width);
     } else if (rewardTimer > 0) {
@@ -549,6 +556,22 @@ function drawScoreBadge() {
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.restore();
+}
+
+function drawLevelBadge(width) {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.5)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(width - 176, 16, 160, 32);
+  ctx.strokeRect(width - 176, 16, 160, 32);
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "bold 12px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : `Level ${currentLevel}`, width - 96, 32);
   ctx.restore();
 }
 
@@ -1162,6 +1185,22 @@ function drawScoreBadge() {
   ctx.restore();
 }
 
+function drawLevelBadge(width) {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.5)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(width - 176, 16, 160, 32);
+  ctx.strokeRect(width - 176, 16, 160, 32);
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "bold 12px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : `Level ${currentLevel}`, width - 96, 32);
+  ctx.restore();
+}
+
 function updateStorms(width, height, horizonY, t) {
   inStorm = false;
   for (const st of storms) {
@@ -1747,6 +1786,22 @@ function drawScoreBadge() {
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.restore();
+}
+
+function drawLevelBadge(width) {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.5)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(width - 176, 16, 160, 32);
+  ctx.strokeRect(width - 176, 16, 160, 32);
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "bold 12px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : `Level ${currentLevel}`, width - 96, 32);
   ctx.restore();
 }
 
@@ -2359,6 +2414,22 @@ function drawScoreBadge() {
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.restore();
+}
+
+function drawLevelBadge(width) {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.5)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(width - 176, 16, 160, 32);
+  ctx.strokeRect(width - 176, 16, 160, 32);
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "bold 12px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : `Level ${currentLevel}`, width - 96, 32);
   ctx.restore();
 }
 
@@ -3017,6 +3088,22 @@ function drawScoreBadge() {
   ctx.restore();
 }
 
+function drawLevelBadge(width) {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.5)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(width - 176, 16, 160, 32);
+  ctx.strokeRect(width - 176, 16, 160, 32);
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "bold 12px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : `Level ${currentLevel}`, width - 96, 32);
+  ctx.restore();
+}
+
 function updateStorms(width, height, horizonY, t) {
   inStorm = false;
   for (const st of storms) {
@@ -3656,6 +3743,22 @@ function drawScoreBadge() {
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.restore();
+}
+
+function drawLevelBadge(width) {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.5)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(width - 176, 16, 160, 32);
+  ctx.strokeRect(width - 176, 16, 160, 32);
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "bold 12px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : `Level ${currentLevel}`, width - 96, 32);
   ctx.restore();
 }
 
