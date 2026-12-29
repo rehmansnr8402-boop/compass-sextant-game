@@ -36,9 +36,15 @@ const stars = Array.from({ length: 48 }, (_, i) => ({
   alpha: 0.35 + (i % 5) * 0.12
 }));
 
+const islands = [
+  { x: 165, y: 365, rx: 88, ry: 22, peak: 42, name: "Coral Atoll" },
+  { x: 745, y: 382, rx: 112, ry: 26, peak: 54, name: "Beacon Isle" }
+];
+
 function drawOceanScene(time = 0) {
   const { width, height } = canvas;
   const horizonY = height * 0.62;
+  const t = time * 0.0012;
 
   // Twilight sky gradient
   const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
@@ -76,8 +82,18 @@ function drawOceanScene(time = 0) {
   ctx.fillStyle = seaGrad;
   ctx.fillRect(0, horizonY, width, height - horizonY);
 
+  // Sea chart grid & rhumb lines
+  drawSeaChartOverlay(width, height, horizonY);
+
+  // Moonlit water shimmer
+  drawWaterShimmer(moonX, horizonY, height, t);
+
+  // Islands
+  for (const island of islands) {
+    drawIsland(island, t);
+  }
+
   // Animated wave layers
-  const t = time * 0.0012;
   drawWaveLayer(horizonY + 18, 6, 0.018, t, "rgba(94, 234, 212, 0.16)");
   drawWaveLayer(horizonY + 46, 9, 0.014, -t * 0.8, "rgba(20, 92, 122, 0.35)");
   drawWaveLayer(horizonY + 84, 12, 0.011, t * 0.6, "rgba(7, 29, 46, 0.55)");
@@ -95,6 +111,88 @@ function drawOceanScene(time = 0) {
   }
 
   requestAnimationFrame(drawOceanScene);
+}
+
+function drawSeaChartOverlay(width, height, horizonY) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.11)";
+  ctx.lineWidth = 1;
+
+  // Latitude & longitude lines
+  for (let x = 80; x < width; x += 120) {
+    ctx.beginPath();
+    ctx.moveTo(x, horizonY);
+    ctx.lineTo(x, height);
+    ctx.stroke();
+  }
+  for (let y = horizonY + 35; y < height; y += 45) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+    ctx.stroke();
+  }
+
+  // Rhumb lines radiating from chart origin
+  const originX = width * 0.5;
+  const originY = horizonY + 95;
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.09)";
+  for (let i = 0; i < 12; i++) {
+    const angle = (i * Math.PI) / 6;
+    ctx.beginPath();
+    ctx.moveTo(originX, originY);
+    ctx.lineTo(originX + Math.cos(angle) * 520, originY + Math.sin(angle) * 240);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawWaterShimmer(moonX, horizonY, height, t) {
+  ctx.save();
+  for (let i = 0; i < 9; i++) {
+    const y = horizonY + 14 + i * 18;
+    if (y > height - 10) break;
+    const w = 44 - i * 3 + Math.sin(t * 2 + i) * 8;
+    ctx.fillStyle = `rgba(244, 234, 210, ${0.14 - i * 0.012})`;
+    ctx.fillRect(moonX - w / 2 + Math.sin(t + i) * 5, y, w, 2);
+  }
+  ctx.restore();
+}
+
+function drawIsland(island, t) {
+  const { x, y, rx, ry, peak, name } = island;
+  ctx.save();
+
+  // Coastal foam ring
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.28)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(x, y + 4, rx + 8 + Math.sin(t * 1.5) * 3, ry + 3, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Sandy shore
+  ctx.fillStyle = "#c9a86a";
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, Math.PI, Math.PI * 2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Island terrain
+  ctx.fillStyle = "#1b5e4a";
+  ctx.beginPath();
+  ctx.moveTo(x - rx * 0.78, y);
+  ctx.quadraticCurveTo(x - rx * 0.2, y - peak, x, y - peak * 0.85);
+  ctx.quadraticCurveTo(x + rx * 0.35, y - peak * 0.95, x + rx * 0.78, y);
+  ctx.closePath();
+  ctx.fill();
+
+  // Chart label
+  ctx.fillStyle = "rgba(244, 234, 210, 0.7)";
+  ctx.font = "italic 12px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText(name, x, y + 18);
+
+  ctx.restore();
 }
 
 function drawWaveLayer(baseY, amplitude, freq, phase, color) {
