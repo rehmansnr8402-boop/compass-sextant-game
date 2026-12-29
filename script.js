@@ -8,7 +8,10 @@ const instructionsBtn = document.getElementById("instructionsBtn");
 const backToMenuBtn = document.getElementById("backToMenuBtn");
 const hudStatus = document.getElementById("hudStatus");
 const hudHeading = document.getElementById("hudHeading");
-const hudHorizon = document.getElementById("hudHorizon");
+const hudLevel = document.getElementById("hudLevel");
+const hudScore = document.getElementById("hudScore");
+const hudTimer = document.getElementById("hudTimer");
+const hudBattery = document.getElementById("hudBattery");
 
 let gameStarted = false;
 
@@ -57,6 +60,8 @@ let currentLevel = 1;
 let hull = 3;
 let gameOver = false;
 let rewardTimer = 0;
+let startTimeMs = null;
+let elapsedSeconds = 0;
 let battery1 = 100;
 let battery2 = 100;
 let isDashing = false;
@@ -174,7 +179,9 @@ function drawOceanScene(time = 0) {
   ctx.stroke();
 
   if (gameStarted) {
+    if (!startTimeMs) startTimeMs = time;
     if (!gameOver) {
+      elapsedSeconds = Math.floor((time - startTimeMs) / 1000);
       updatePlayerShip(width, height, horizonY);
       updateAzimuthCompass();
       updateHorizonMirror();
@@ -183,6 +190,7 @@ function drawOceanScene(time = 0) {
         updateStorms(width, height, horizonY, t);
       }
       updateSeaLane();
+      updateHUD();
     }
     drawSeaLane(t);
     drawShoals(t);
@@ -633,7 +641,19 @@ function resetGame() {
   playerShip.y = 440;
   playerShip.vx = 0;
   playerShip.vy = 0;
+  startTimeMs = null;
+  elapsedSeconds = 0;
   hudStatus.textContent = "Sailing";
+}
+
+function updateHUD() {
+  const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
+  const secs = String(elapsedSeconds % 60).padStart(2, "0");
+  hudTimer.textContent = `${mins}:${secs}`;
+  hudScore.textContent = `${score}`;
+  hudLevel.textContent =
+    currentLevel === 1 ? "1 - Calm Sea" : currentLevel === 2 ? "2 - Split Lanes" : "3 - Stormy Seas";
+  hudBattery.textContent = `${Math.round(battery1)}% | ${Math.round(battery2)}%`;
 }
 
 function drawLevelBadge(width) {
@@ -1327,7 +1347,19 @@ function resetGame() {
   playerShip.y = 440;
   playerShip.vx = 0;
   playerShip.vy = 0;
+  startTimeMs = null;
+  elapsedSeconds = 0;
   hudStatus.textContent = "Sailing";
+}
+
+function updateHUD() {
+  const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
+  const secs = String(elapsedSeconds % 60).padStart(2, "0");
+  hudTimer.textContent = `${mins}:${secs}`;
+  hudScore.textContent = `${score}`;
+  hudLevel.textContent =
+    currentLevel === 1 ? "1 - Calm Sea" : currentLevel === 2 ? "2 - Split Lanes" : "3 - Stormy Seas";
+  hudBattery.textContent = `${Math.round(battery1)}% | ${Math.round(battery2)}%`;
 }
 
 function drawLevelBadge(width) {
@@ -1999,7 +2031,19 @@ function resetGame() {
   playerShip.y = 440;
   playerShip.vx = 0;
   playerShip.vy = 0;
+  startTimeMs = null;
+  elapsedSeconds = 0;
   hudStatus.textContent = "Sailing";
+}
+
+function updateHUD() {
+  const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
+  const secs = String(elapsedSeconds % 60).padStart(2, "0");
+  hudTimer.textContent = `${mins}:${secs}`;
+  hudScore.textContent = `${score}`;
+  hudLevel.textContent =
+    currentLevel === 1 ? "1 - Calm Sea" : currentLevel === 2 ? "2 - Split Lanes" : "3 - Stormy Seas";
+  hudBattery.textContent = `${Math.round(battery1)}% | ${Math.round(battery2)}%`;
 }
 
 function drawLevelBadge(width) {
@@ -2695,7 +2739,19 @@ function resetGame() {
   playerShip.y = 440;
   playerShip.vx = 0;
   playerShip.vy = 0;
+  startTimeMs = null;
+  elapsedSeconds = 0;
   hudStatus.textContent = "Sailing";
+}
+
+function updateHUD() {
+  const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
+  const secs = String(elapsedSeconds % 60).padStart(2, "0");
+  hudTimer.textContent = `${mins}:${secs}`;
+  hudScore.textContent = `${score}`;
+  hudLevel.textContent =
+    currentLevel === 1 ? "1 - Calm Sea" : currentLevel === 2 ? "2 - Split Lanes" : "3 - Stormy Seas";
+  hudBattery.textContent = `${Math.round(battery1)}% | ${Math.round(battery2)}%`;
 }
 
 function drawLevelBadge(width) {
@@ -3070,10 +3126,6 @@ function updateHorizonMirror() {
   let diff = Math.abs(azimuthDeg - mirrorDeg);
   if (diff > 180) diff = 360 - diff;
   mirrorAligned = diff <= 6;
-
-  hudHorizon.textContent = mirrorAligned
-    ? `Aligned (${String(Math.round(mirrorDeg)).padStart(3, "0")}°)`
-    : `Mirror ${String(Math.round(mirrorDeg)).padStart(3, "0")}° (Z/C)`;
 }
 
 function drawHorizonMirror(mx, my) {
@@ -3434,7 +3486,19 @@ function resetGame() {
   playerShip.y = 440;
   playerShip.vx = 0;
   playerShip.vy = 0;
+  startTimeMs = null;
+  elapsedSeconds = 0;
   hudStatus.textContent = "Sailing";
+}
+
+function updateHUD() {
+  const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
+  const secs = String(elapsedSeconds % 60).padStart(2, "0");
+  hudTimer.textContent = `${mins}:${secs}`;
+  hudScore.textContent = `${score}`;
+  hudLevel.textContent =
+    currentLevel === 1 ? "1 - Calm Sea" : currentLevel === 2 ? "2 - Split Lanes" : "3 - Stormy Seas";
+  hudBattery.textContent = `${Math.round(battery1)}% | ${Math.round(battery2)}%`;
 }
 
 function drawLevelBadge(width) {
@@ -4160,7 +4224,19 @@ function resetGame() {
   playerShip.y = 440;
   playerShip.vx = 0;
   playerShip.vy = 0;
+  startTimeMs = null;
+  elapsedSeconds = 0;
   hudStatus.textContent = "Sailing";
+}
+
+function updateHUD() {
+  const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
+  const secs = String(elapsedSeconds % 60).padStart(2, "0");
+  hudTimer.textContent = `${mins}:${secs}`;
+  hudScore.textContent = `${score}`;
+  hudLevel.textContent =
+    currentLevel === 1 ? "1 - Calm Sea" : currentLevel === 2 ? "2 - Split Lanes" : "3 - Stormy Seas";
+  hudBattery.textContent = `${Math.round(battery1)}% | ${Math.round(battery2)}%`;
 }
 
 function drawLevelBadge(width) {
