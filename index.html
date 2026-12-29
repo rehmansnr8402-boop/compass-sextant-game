@@ -7,9 +7,37 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <div class="ocean-backdrop" aria-hidden="true"></div>
+
   <main class="game-shell">
-    <canvas id="gameCanvas" width="900" height="600"></canvas>
+    <header class="game-header">
+      <div class="title-group">
+        <span class="nautical-badge">Celestial Navigation</span>
+        <h1 class="game-title">Compass &amp; Sextant</h1>
+      </div>
+      <p class="game-subtitle">Chart the open sea by starlight and horizon</p>
+    </header>
+
+    <section class="canvas-frame" aria-label="Game viewport">
+      <canvas id="gameCanvas" width="960" height="540"></canvas>
+    </section>
+
+    <footer class="game-hud">
+      <div class="hud-pill">
+        <span class="hud-label">Heading</span>
+        <span class="hud-value" id="hudHeading">045&deg; NE</span>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">Horizon</span>
+        <span class="hud-value" id="hudHorizon">Calm Sea</span>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">Status</span>
+        <span class="hud-value">Ready to Sail</span>
+      </div>
+    </footer>
   </main>
+
   <script src="script.js"></script>
 </body>
 </html>
