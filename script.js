@@ -41,6 +41,14 @@ let azimuthDeg = 45;
 let mirrorDeg = 120;
 let mirrorAligned = false;
 
+const shoals = [
+  { x: 260, y: 420, rx: 36, ry: 16, vx: 0.75, vy: 0.15 },
+  { x: 640, y: 470, rx: 42, ry: 18, vx: -0.65, vy: -0.12 },
+  { x: 460, y: 500, rx: 32, ry: 14, vx: 0.55, vy: -0.18 }
+];
+let shoalWarning = false;
+let shoalHitTimer = 0;
+
 startGameBtn.addEventListener("click", () => {
   gameStarted = true;
   mainMenu.classList.add("hidden");
@@ -141,9 +149,14 @@ function drawOceanScene(time = 0) {
     updatePlayerShip(width, height, horizonY);
     updateAzimuthCompass();
     updateHorizonMirror();
+    updateShoals(width, height, horizonY);
+    drawShoals(t);
     drawPlayerShip(playerShip, t);
     drawCompassMotif(width / 2, horizonY - 56, (azimuthDeg * Math.PI) / 180);
     drawHorizonMirror(width - 130, horizonY - 72, horizonY);
+    if (shoalWarning || shoalHitTimer > 0) {
+      drawShoalWarningBanner(width);
+    }
   }
 
   requestAnimationFrame(drawOceanScene);
@@ -240,6 +253,93 @@ function drawPlayerShip(ship, t) {
   ctx.restore();
 }
 
+function updateShoals(width, height, horizonY) {
+  shoalWarning = false;
+  if (shoalHitTimer > 0) shoalHitTimer -= 1;
+
+  for (const s of shoals) {
+    s.x += s.vx;
+    s.y += s.vy;
+
+    if (s.x < s.rx + 20 || s.x > width - s.rx - 20) s.vx *= -1;
+    if (s.y < horizonY + 36 || s.y > height - s.ry - 16) s.vy *= -1;
+
+    const dx = playerShip.x - s.x;
+    const dy = playerShip.y - s.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < s.rx + 14) {
+      shoalHitTimer = 25;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx = nx * 3.2;
+      playerShip.vy = ny * 3.2;
+    } else if (dist < s.rx + 56) {
+      shoalWarning = true;
+    }
+  }
+
+  if (shoalHitTimer > 0) {
+    hudStatus.textContent = "Shoal Hit!";
+  } else if (shoalWarning) {
+    hudStatus.textContent = "Warning: Shoal!";
+  } else {
+    hudStatus.textContent = "Sailing";
+  }
+}
+
+function drawShoals(t) {
+  for (const s of shoals) {
+    const dx = playerShip.x - s.x;
+    const dy = playerShip.y - s.y;
+    const dist = Math.hypot(dx, dy);
+    const near = dist < s.rx + 56;
+
+    ctx.save();
+    ctx.translate(s.x, s.y);
+
+    // Warning ring when ship is close
+    if (near) {
+      ctx.strokeStyle = `rgba(248, 113, 113, ${0.45 + Math.sin(t * 8) * 0.3})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s.rx + 14, s.ry + 8, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Submerged shoal body
+    ctx.fillStyle = "rgba(180, 140, 82, 0.55)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s.rx, s.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Surface foam crest
+    ctx.strokeStyle = "rgba(244, 234, 210, 0.4)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s.rx * 0.72, s.ry * 0.65, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+}
+
+function drawShoalWarningBanner(width) {
+  ctx.save();
+  ctx.fillStyle = shoalHitTimer > 0 ? "rgba(220, 38, 38, 0.85)" : "rgba(217, 119, 6, 0.85)";
+  ctx.fillRect(width / 2 - 110, 16, 220, 30);
+  ctx.strokeStyle = "#f4ead2";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(width / 2 - 110, 16, 220, 30);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(shoalHitTimer > 0 ? "SHOAL COLLISION!" : "WARNING: SHOAL AHEAD", width / 2, 31);
+  ctx.restore();
+}
+
 function drawSeaChartOverlay(width, height, horizonY) {
   ctx.save();
   ctx.strokeStyle = "rgba(212, 175, 55, 0.11)";
@@ -274,6 +374,93 @@ function drawSeaChartOverlay(width, height, horizonY) {
   ctx.restore();
 }
 
+function updateShoals(width, height, horizonY) {
+  shoalWarning = false;
+  if (shoalHitTimer > 0) shoalHitTimer -= 1;
+
+  for (const s of shoals) {
+    s.x += s.vx;
+    s.y += s.vy;
+
+    if (s.x < s.rx + 20 || s.x > width - s.rx - 20) s.vx *= -1;
+    if (s.y < horizonY + 36 || s.y > height - s.ry - 16) s.vy *= -1;
+
+    const dx = playerShip.x - s.x;
+    const dy = playerShip.y - s.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < s.rx + 14) {
+      shoalHitTimer = 25;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx = nx * 3.2;
+      playerShip.vy = ny * 3.2;
+    } else if (dist < s.rx + 56) {
+      shoalWarning = true;
+    }
+  }
+
+  if (shoalHitTimer > 0) {
+    hudStatus.textContent = "Shoal Hit!";
+  } else if (shoalWarning) {
+    hudStatus.textContent = "Warning: Shoal!";
+  } else {
+    hudStatus.textContent = "Sailing";
+  }
+}
+
+function drawShoals(t) {
+  for (const s of shoals) {
+    const dx = playerShip.x - s.x;
+    const dy = playerShip.y - s.y;
+    const dist = Math.hypot(dx, dy);
+    const near = dist < s.rx + 56;
+
+    ctx.save();
+    ctx.translate(s.x, s.y);
+
+    // Warning ring when ship is close
+    if (near) {
+      ctx.strokeStyle = `rgba(248, 113, 113, ${0.45 + Math.sin(t * 8) * 0.3})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s.rx + 14, s.ry + 8, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Submerged shoal body
+    ctx.fillStyle = "rgba(180, 140, 82, 0.55)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s.rx, s.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Surface foam crest
+    ctx.strokeStyle = "rgba(244, 234, 210, 0.4)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s.rx * 0.72, s.ry * 0.65, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+}
+
+function drawShoalWarningBanner(width) {
+  ctx.save();
+  ctx.fillStyle = shoalHitTimer > 0 ? "rgba(220, 38, 38, 0.85)" : "rgba(217, 119, 6, 0.85)";
+  ctx.fillRect(width / 2 - 110, 16, 220, 30);
+  ctx.strokeStyle = "#f4ead2";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(width / 2 - 110, 16, 220, 30);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(shoalHitTimer > 0 ? "SHOAL COLLISION!" : "WARNING: SHOAL AHEAD", width / 2, 31);
+  ctx.restore();
+}
+
 function drawWaterShimmer(moonX, horizonY, height, t) {
   ctx.save();
   for (let i = 0; i < 9; i++) {
@@ -283,6 +470,93 @@ function drawWaterShimmer(moonX, horizonY, height, t) {
     ctx.fillStyle = `rgba(244, 234, 210, ${0.14 - i * 0.012})`;
     ctx.fillRect(moonX - w / 2 + Math.sin(t + i) * 5, y, w, 2);
   }
+  ctx.restore();
+}
+
+function updateShoals(width, height, horizonY) {
+  shoalWarning = false;
+  if (shoalHitTimer > 0) shoalHitTimer -= 1;
+
+  for (const s of shoals) {
+    s.x += s.vx;
+    s.y += s.vy;
+
+    if (s.x < s.rx + 20 || s.x > width - s.rx - 20) s.vx *= -1;
+    if (s.y < horizonY + 36 || s.y > height - s.ry - 16) s.vy *= -1;
+
+    const dx = playerShip.x - s.x;
+    const dy = playerShip.y - s.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < s.rx + 14) {
+      shoalHitTimer = 25;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx = nx * 3.2;
+      playerShip.vy = ny * 3.2;
+    } else if (dist < s.rx + 56) {
+      shoalWarning = true;
+    }
+  }
+
+  if (shoalHitTimer > 0) {
+    hudStatus.textContent = "Shoal Hit!";
+  } else if (shoalWarning) {
+    hudStatus.textContent = "Warning: Shoal!";
+  } else {
+    hudStatus.textContent = "Sailing";
+  }
+}
+
+function drawShoals(t) {
+  for (const s of shoals) {
+    const dx = playerShip.x - s.x;
+    const dy = playerShip.y - s.y;
+    const dist = Math.hypot(dx, dy);
+    const near = dist < s.rx + 56;
+
+    ctx.save();
+    ctx.translate(s.x, s.y);
+
+    // Warning ring when ship is close
+    if (near) {
+      ctx.strokeStyle = `rgba(248, 113, 113, ${0.45 + Math.sin(t * 8) * 0.3})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s.rx + 14, s.ry + 8, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Submerged shoal body
+    ctx.fillStyle = "rgba(180, 140, 82, 0.55)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s.rx, s.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Surface foam crest
+    ctx.strokeStyle = "rgba(244, 234, 210, 0.4)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s.rx * 0.72, s.ry * 0.65, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+}
+
+function drawShoalWarningBanner(width) {
+  ctx.save();
+  ctx.fillStyle = shoalHitTimer > 0 ? "rgba(220, 38, 38, 0.85)" : "rgba(217, 119, 6, 0.85)";
+  ctx.fillRect(width / 2 - 110, 16, 220, 30);
+  ctx.strokeStyle = "#f4ead2";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(width / 2 - 110, 16, 220, 30);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(shoalHitTimer > 0 ? "SHOAL COLLISION!" : "WARNING: SHOAL AHEAD", width / 2, 31);
   ctx.restore();
 }
 
@@ -319,6 +593,93 @@ function drawIsland(island, t) {
   ctx.textAlign = "center";
   ctx.fillText(name, x, y + 18);
 
+  ctx.restore();
+}
+
+function updateShoals(width, height, horizonY) {
+  shoalWarning = false;
+  if (shoalHitTimer > 0) shoalHitTimer -= 1;
+
+  for (const s of shoals) {
+    s.x += s.vx;
+    s.y += s.vy;
+
+    if (s.x < s.rx + 20 || s.x > width - s.rx - 20) s.vx *= -1;
+    if (s.y < horizonY + 36 || s.y > height - s.ry - 16) s.vy *= -1;
+
+    const dx = playerShip.x - s.x;
+    const dy = playerShip.y - s.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < s.rx + 14) {
+      shoalHitTimer = 25;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx = nx * 3.2;
+      playerShip.vy = ny * 3.2;
+    } else if (dist < s.rx + 56) {
+      shoalWarning = true;
+    }
+  }
+
+  if (shoalHitTimer > 0) {
+    hudStatus.textContent = "Shoal Hit!";
+  } else if (shoalWarning) {
+    hudStatus.textContent = "Warning: Shoal!";
+  } else {
+    hudStatus.textContent = "Sailing";
+  }
+}
+
+function drawShoals(t) {
+  for (const s of shoals) {
+    const dx = playerShip.x - s.x;
+    const dy = playerShip.y - s.y;
+    const dist = Math.hypot(dx, dy);
+    const near = dist < s.rx + 56;
+
+    ctx.save();
+    ctx.translate(s.x, s.y);
+
+    // Warning ring when ship is close
+    if (near) {
+      ctx.strokeStyle = `rgba(248, 113, 113, ${0.45 + Math.sin(t * 8) * 0.3})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s.rx + 14, s.ry + 8, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Submerged shoal body
+    ctx.fillStyle = "rgba(180, 140, 82, 0.55)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s.rx, s.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Surface foam crest
+    ctx.strokeStyle = "rgba(244, 234, 210, 0.4)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s.rx * 0.72, s.ry * 0.65, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+}
+
+function drawShoalWarningBanner(width) {
+  ctx.save();
+  ctx.fillStyle = shoalHitTimer > 0 ? "rgba(220, 38, 38, 0.85)" : "rgba(217, 119, 6, 0.85)";
+  ctx.fillRect(width / 2 - 110, 16, 220, 30);
+  ctx.strokeStyle = "#f4ead2";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(width / 2 - 110, 16, 220, 30);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(shoalHitTimer > 0 ? "SHOAL COLLISION!" : "WARNING: SHOAL AHEAD", width / 2, 31);
   ctx.restore();
 }
 
@@ -401,6 +762,93 @@ function drawHorizonMirror(mx, my) {
   ctx.restore();
 }
 
+function updateShoals(width, height, horizonY) {
+  shoalWarning = false;
+  if (shoalHitTimer > 0) shoalHitTimer -= 1;
+
+  for (const s of shoals) {
+    s.x += s.vx;
+    s.y += s.vy;
+
+    if (s.x < s.rx + 20 || s.x > width - s.rx - 20) s.vx *= -1;
+    if (s.y < horizonY + 36 || s.y > height - s.ry - 16) s.vy *= -1;
+
+    const dx = playerShip.x - s.x;
+    const dy = playerShip.y - s.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < s.rx + 14) {
+      shoalHitTimer = 25;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx = nx * 3.2;
+      playerShip.vy = ny * 3.2;
+    } else if (dist < s.rx + 56) {
+      shoalWarning = true;
+    }
+  }
+
+  if (shoalHitTimer > 0) {
+    hudStatus.textContent = "Shoal Hit!";
+  } else if (shoalWarning) {
+    hudStatus.textContent = "Warning: Shoal!";
+  } else {
+    hudStatus.textContent = "Sailing";
+  }
+}
+
+function drawShoals(t) {
+  for (const s of shoals) {
+    const dx = playerShip.x - s.x;
+    const dy = playerShip.y - s.y;
+    const dist = Math.hypot(dx, dy);
+    const near = dist < s.rx + 56;
+
+    ctx.save();
+    ctx.translate(s.x, s.y);
+
+    // Warning ring when ship is close
+    if (near) {
+      ctx.strokeStyle = `rgba(248, 113, 113, ${0.45 + Math.sin(t * 8) * 0.3})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s.rx + 14, s.ry + 8, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Submerged shoal body
+    ctx.fillStyle = "rgba(180, 140, 82, 0.55)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s.rx, s.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Surface foam crest
+    ctx.strokeStyle = "rgba(244, 234, 210, 0.4)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s.rx * 0.72, s.ry * 0.65, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+}
+
+function drawShoalWarningBanner(width) {
+  ctx.save();
+  ctx.fillStyle = shoalHitTimer > 0 ? "rgba(220, 38, 38, 0.85)" : "rgba(217, 119, 6, 0.85)";
+  ctx.fillRect(width / 2 - 110, 16, 220, 30);
+  ctx.strokeStyle = "#f4ead2";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(width / 2 - 110, 16, 220, 30);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(shoalHitTimer > 0 ? "SHOAL COLLISION!" : "WARNING: SHOAL AHEAD", width / 2, 31);
+  ctx.restore();
+}
+
 function drawCompassMotif(cx, cy, angle = 0) {
   ctx.save();
   ctx.translate(cx, cy);
@@ -464,6 +912,93 @@ function drawCompassMotif(cx, cy, angle = 0) {
   ctx.font = "600 11px system-ui, sans-serif";
   ctx.fillText(`Azimuth: ${String(Math.round(azimuthDeg)).padStart(3, "0")}° (Q / E)`, 0, 62);
 
+  ctx.restore();
+}
+
+function updateShoals(width, height, horizonY) {
+  shoalWarning = false;
+  if (shoalHitTimer > 0) shoalHitTimer -= 1;
+
+  for (const s of shoals) {
+    s.x += s.vx;
+    s.y += s.vy;
+
+    if (s.x < s.rx + 20 || s.x > width - s.rx - 20) s.vx *= -1;
+    if (s.y < horizonY + 36 || s.y > height - s.ry - 16) s.vy *= -1;
+
+    const dx = playerShip.x - s.x;
+    const dy = playerShip.y - s.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < s.rx + 14) {
+      shoalHitTimer = 25;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx = nx * 3.2;
+      playerShip.vy = ny * 3.2;
+    } else if (dist < s.rx + 56) {
+      shoalWarning = true;
+    }
+  }
+
+  if (shoalHitTimer > 0) {
+    hudStatus.textContent = "Shoal Hit!";
+  } else if (shoalWarning) {
+    hudStatus.textContent = "Warning: Shoal!";
+  } else {
+    hudStatus.textContent = "Sailing";
+  }
+}
+
+function drawShoals(t) {
+  for (const s of shoals) {
+    const dx = playerShip.x - s.x;
+    const dy = playerShip.y - s.y;
+    const dist = Math.hypot(dx, dy);
+    const near = dist < s.rx + 56;
+
+    ctx.save();
+    ctx.translate(s.x, s.y);
+
+    // Warning ring when ship is close
+    if (near) {
+      ctx.strokeStyle = `rgba(248, 113, 113, ${0.45 + Math.sin(t * 8) * 0.3})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s.rx + 14, s.ry + 8, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Submerged shoal body
+    ctx.fillStyle = "rgba(180, 140, 82, 0.55)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s.rx, s.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Surface foam crest
+    ctx.strokeStyle = "rgba(244, 234, 210, 0.4)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s.rx * 0.72, s.ry * 0.65, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+}
+
+function drawShoalWarningBanner(width) {
+  ctx.save();
+  ctx.fillStyle = shoalHitTimer > 0 ? "rgba(220, 38, 38, 0.85)" : "rgba(217, 119, 6, 0.85)";
+  ctx.fillRect(width / 2 - 110, 16, 220, 30);
+  ctx.strokeStyle = "#f4ead2";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(width / 2 - 110, 16, 220, 30);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(shoalHitTimer > 0 ? "SHOAL COLLISION!" : "WARNING: SHOAL AHEAD", width / 2, 31);
   ctx.restore();
 }
 
