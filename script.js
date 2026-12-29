@@ -12,8 +12,71 @@ const hudLevel = document.getElementById("hudLevel");
 const hudScore = document.getElementById("hudScore");
 const hudTimer = document.getElementById("hudTimer");
 const hudBattery = document.getElementById("hudBattery");
+const soundToggleBtn = document.getElementById("soundToggleBtn");
 
 let gameStarted = false;
+let soundEnabled = true;
+let audioCtx = null;
+let oceanGain = null;
+
+function initAudio() {
+  if (audioCtx) return;
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return;
+  audioCtx = new AudioContext();
+
+  // Synthesize gentle ocean waves using filtered noise + slow LFO
+  const bufferSize = audioCtx.sampleRate * 2;
+  const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const output = noiseBuffer.getChannelData(0);
+  let lastOut = 0;
+  for (let i = 0; i < bufferSize; i++) {
+    const white = Math.random() * 2 - 1;
+    output[i] = (lastOut + 0.02 * white) / 1.02;
+    lastOut = output[i];
+    output[i] *= 2.5;
+  }
+
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = noiseBuffer;
+  noise.loop = true;
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 340;
+
+  oceanGain = audioCtx.createGain();
+  oceanGain.gain.value = soundEnabled ? 0.12 : 0;
+
+  noise.connect(filter);
+  filter.connect(oceanGain);
+  oceanGain.connect(audioCtx.destination);
+  noise.start();
+}
+
+function playCompassTick() {
+  if (!soundEnabled || !audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(620, audioCtx.currentTime);
+  gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.05);
+}
+
+soundToggleBtn.addEventListener("click", () => {
+  initAudio();
+  soundEnabled = !soundEnabled;
+  soundToggleBtn.textContent = soundEnabled ? "Sound: On" : "Sound: Off";
+  soundToggleBtn.setAttribute("aria-pressed", String(soundEnabled));
+  if (oceanGain && audioCtx) {
+    oceanGain.gain.setTargetAtTime(soundEnabled ? 0.12 : 0, audioCtx.currentTime, 0.15);
+  }
+});
 
 const keys = new Set();
 
@@ -82,6 +145,7 @@ const splitLanes = [
 ];
 
 startGameBtn.addEventListener("click", () => {
+  initAudio();
   gameStarted = true;
   mainMenu.classList.add("hidden");
   instructionsPanel.classList.add("hidden");
@@ -282,8 +346,8 @@ function updatePlayerShip(width, height, horizonY) {
 
 function drawPlayerShip(ship, t) {
   ctx.save();
-  ctx.translate(ship.x, ship.y);
-  ctx.rotate(ship.angle);
+  ctx.translate(ship.x, ship.y + Math.sin(t * 2.5) * 2.2);
+  ctx.rotate(ship.angle + Math.sin(t * 2) * 0.035);
 
   // Water wake
   const speed = Math.hypot(ship.vx, ship.vy);
@@ -3115,8 +3179,14 @@ function drawWaveLayer(baseY, amplitude, freq, phase, color) {
 }
 
 function updateAzimuthCompass() {
-  if (keys.has("q")) azimuthDeg = (azimuthDeg - 2 + 360) % 360;
-  if (keys.has("e")) azimuthDeg = (azimuthDeg + 2) % 360;
+  if (keys.has("q")) {
+    azimuthDeg = (azimuthDeg - 2 + 360) % 360;
+    if (Math.round(azimuthDeg) % 10 === 0) playCompassTick();
+  }
+  if (keys.has("e")) {
+    azimuthDeg = (azimuthDeg + 2) % 360;
+    if (Math.round(azimuthDeg) % 10 === 0) playCompassTick();
+  }
 }
 
 function updateHorizonMirror() {
