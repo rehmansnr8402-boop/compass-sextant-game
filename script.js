@@ -1,4 +1,4 @@
-﻿const canvas = document.getElementById("gameCanvas");
+const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const mainMenu = document.getElementById("mainMenu");
@@ -288,7 +288,97 @@ function drawOceanScene(time = 0) {
     }
   }
 
-  requestAnimationFrame(drawOceanScene);
+  function drawSeaChartOverlay(width, height, horizonY) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.11)";
+  ctx.lineWidth = 1;
+
+  for (let x = 80; x < width; x += 120) {
+    ctx.beginPath();
+    ctx.moveTo(x, horizonY);
+    ctx.lineTo(x, height);
+    ctx.stroke();
+  }
+  for (let y = horizonY + 35; y < height; y += 45) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+    ctx.stroke();
+  }
+
+  const originX = width * 0.5;
+  const originY = horizonY + 95;
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.09)";
+  for (let i = 0; i < 12; i++) {
+    const angle = (i * Math.PI) / 6;
+    ctx.beginPath();
+    ctx.moveTo(originX, originY);
+    ctx.lineTo(originX + Math.cos(angle) * 520, originY + Math.sin(angle) * 240);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawWaterShimmer(moonX, horizonY, height, t) {
+  ctx.save();
+  for (let i = 0; i < 9; i++) {
+    const y = horizonY + 14 + i * 18;
+    if (y > height - 10) break;
+    const w = 44 - i * 3 + Math.sin(t * 2 + i) * 8;
+    ctx.fillStyle = `rgba(244, 234, 210, ${0.14 - i * 0.012})`;
+    ctx.fillRect(moonX - w / 2 + Math.sin(t + i) * 5, y, w, 2);
+  }
+  ctx.restore();
+}
+
+function drawIsland(island, t) {
+  const { x, y, rx, ry, peak, name } = island;
+  ctx.save();
+
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.28)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(x, y + 4, rx + 8 + Math.sin(t * 1.5) * 3, ry + 3, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = "#c9a86a";
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, Math.PI, Math.PI * 2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#1b5e4a";
+  ctx.beginPath();
+  ctx.moveTo(x - rx * 0.78, y);
+  ctx.quadraticCurveTo(x - rx * 0.2, y - peak, x, y - peak * 0.85);
+  ctx.quadraticCurveTo(x + rx * 0.35, y - peak * 0.95, x + rx * 0.78, y);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(244, 234, 210, 0.7)";
+  ctx.font = "italic 12px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText(name, x, y + 18);
+
+  ctx.restore();
+}
+
+function drawWaveLayer(baseY, amplitude, freq, phase, color) {
+  const { width, height } = canvas;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, height);
+  for (let x = 0; x <= width; x += 12) {
+    const y = baseY + Math.sin(x * freq + phase) * amplitude;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(width, height);
+  ctx.closePath();
+  ctx.fill();
+}
+
+requestAnimationFrame(drawOceanScene);
 }
 
 function updatePlayerShip(width, height, horizonY) {
@@ -874,6 +964,96 @@ function drawStorms(t) {
 
     ctx.restore();
   }
+}
+
+function drawSeaChartOverlay(width, height, horizonY) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.11)";
+  ctx.lineWidth = 1;
+
+  for (let x = 80; x < width; x += 120) {
+    ctx.beginPath();
+    ctx.moveTo(x, horizonY);
+    ctx.lineTo(x, height);
+    ctx.stroke();
+  }
+  for (let y = horizonY + 35; y < height; y += 45) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+    ctx.stroke();
+  }
+
+  const originX = width * 0.5;
+  const originY = horizonY + 95;
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.09)";
+  for (let i = 0; i < 12; i++) {
+    const angle = (i * Math.PI) / 6;
+    ctx.beginPath();
+    ctx.moveTo(originX, originY);
+    ctx.lineTo(originX + Math.cos(angle) * 520, originY + Math.sin(angle) * 240);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawWaterShimmer(moonX, horizonY, height, t) {
+  ctx.save();
+  for (let i = 0; i < 9; i++) {
+    const y = horizonY + 14 + i * 18;
+    if (y > height - 10) break;
+    const w = 44 - i * 3 + Math.sin(t * 2 + i) * 8;
+    ctx.fillStyle = `rgba(244, 234, 210, ${0.14 - i * 0.012})`;
+    ctx.fillRect(moonX - w / 2 + Math.sin(t + i) * 5, y, w, 2);
+  }
+  ctx.restore();
+}
+
+function drawIsland(island, t) {
+  const { x, y, rx, ry, peak, name } = island;
+  ctx.save();
+
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.28)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(x, y + 4, rx + 8 + Math.sin(t * 1.5) * 3, ry + 3, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = "#c9a86a";
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, Math.PI, Math.PI * 2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#1b5e4a";
+  ctx.beginPath();
+  ctx.moveTo(x - rx * 0.78, y);
+  ctx.quadraticCurveTo(x - rx * 0.2, y - peak, x, y - peak * 0.85);
+  ctx.quadraticCurveTo(x + rx * 0.35, y - peak * 0.95, x + rx * 0.78, y);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(244, 234, 210, 0.7)";
+  ctx.font = "italic 12px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText(name, x, y + 18);
+
+  ctx.restore();
+}
+
+function drawWaveLayer(baseY, amplitude, freq, phase, color) {
+  const { width, height } = canvas;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, height);
+  for (let x = 0; x <= width; x += 12) {
+    const y = baseY + Math.sin(x * freq + phase) * amplitude;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(width, height);
+  ctx.closePath();
+  ctx.fill();
 }
 
 requestAnimationFrame(drawOceanScene);
