@@ -16,9 +16,12 @@ const keys = new Set();
 
 window.addEventListener("keydown", (e) => {
   const key = e.key.toLowerCase();
-  if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "q", "e", "z", "c", "shift", " "].includes(key)) {
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "q", "e", "z", "c", "shift", " ", "r"].includes(key)) {
     if (gameStarted) e.preventDefault();
     keys.add(key);
+  }
+  if (key === "r" && gameOver) {
+    resetGame();
   }
 });
 
@@ -51,6 +54,8 @@ let shoalHitTimer = 0;
 
 let score = 0;
 let currentLevel = 1;
+let hull = 3;
+let gameOver = false;
 let rewardTimer = 0;
 let battery1 = 100;
 let battery2 = 100;
@@ -169,14 +174,16 @@ function drawOceanScene(time = 0) {
   ctx.stroke();
 
   if (gameStarted) {
-    updatePlayerShip(width, height, horizonY);
-    updateAzimuthCompass();
-    updateHorizonMirror();
-    updateShoals(width, height, horizonY);
-    if (currentLevel > 1) {
-      updateStorms(width, height, horizonY, t);
+    if (!gameOver) {
+      updatePlayerShip(width, height, horizonY);
+      updateAzimuthCompass();
+      updateHorizonMirror();
+      updateShoals(width, height, horizonY);
+      if (currentLevel > 1) {
+        updateStorms(width, height, horizonY, t);
+      }
+      updateSeaLane();
     }
-    updateSeaLane();
     drawSeaLane(t);
     drawShoals(t);
     if (currentLevel > 1) {
@@ -188,7 +195,9 @@ function drawOceanScene(time = 0) {
     drawScoreBadge();
     drawDualBatteryGauge();
     drawLevelBadge(width);
-    if (shoalWarning || shoalHitTimer > 0) {
+    if (gameOver) {
+      drawGameOverOverlay(width, height);
+    } else if (shoalWarning || shoalHitTimer > 0) {
       drawShoalWarningBanner(width);
     } else if (rewardTimer > 0) {
       drawRewardBanner(width);
@@ -389,21 +398,27 @@ function updateShoals(width, height, horizonY) {
 
     const dx = playerShip.x - s.x;
     const dy = playerShip.y - s.y;
-    const dist = Math.hypot(dx, dy);
+    const normDist = (dx / (s.rx + 14)) ** 2 + (dy / (s.ry + 10)) ** 2;
+    const warnDist = (dx / (s.rx + 48)) ** 2 + (dy / (s.ry + 36)) ** 2;
 
-    if (dist < s.rx + 14) {
-      shoalHitTimer = 25;
-      const nx = dx / (dist || 1);
-      const ny = dy / (dist || 1);
-      playerShip.vx = nx * 3.2;
-      playerShip.vy = ny * 3.2;
-    } else if (dist < s.rx + 56) {
+    if (normDist <= 1 && shoalHitTimer === 0) {
+      shoalHitTimer = 35;
+      hull = Math.max(0, hull - 1);
+      const dist = Math.hypot(dx, dy) || 1;
+      playerShip.vx = (dx / dist) * 3.4;
+      playerShip.vy = (dy / dist) * 3.4;
+      if (hull === 0) {
+        gameOver = true;
+      }
+    } else if (warnDist <= 1) {
       shoalWarning = true;
     }
   }
 
-  if (shoalHitTimer > 0) {
-    hudStatus.textContent = "Shoal Hit!";
+  if (gameOver) {
+    hudStatus.textContent = "Shipwrecked!";
+  } else if (shoalHitTimer > 0) {
+    hudStatus.textContent = `Hull Damaged! (${hull}/3)`;
   } else if (shoalWarning) {
     hudStatus.textContent = "Warning: Shoal!";
   } else {
@@ -582,8 +597,43 @@ function drawScoreBadge() {
   ctx.font = "bold 13px system-ui, sans-serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.fillText(`Score: ${score}  |  Hull: ${hull}/3`, 24, 32);
   ctx.restore();
+}
+
+function drawGameOverOverlay(width, height) {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.82)";
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = "#f87171";
+  ctx.font = "bold 34px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Shipwrecked!", width / 2, height / 2 - 28);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "16px system-ui, sans-serif";
+  ctx.fillText(`Final Score: ${score}  |  Level ${currentLevel}`, width / 2, height / 2 + 8);
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "600 14px system-ui, sans-serif";
+  ctx.fillText("Press R to Sail Again", width / 2, height / 2 + 42);
+  ctx.restore();
+}
+
+function resetGame() {
+  score = 0;
+  currentLevel = 1;
+  hull = 3;
+  gameOver = false;
+  battery1 = 100;
+  battery2 = 100;
+  shoalHitTimer = 0;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
 }
 
 function drawLevelBadge(width) {
@@ -1042,21 +1092,27 @@ function updateShoals(width, height, horizonY) {
 
     const dx = playerShip.x - s.x;
     const dy = playerShip.y - s.y;
-    const dist = Math.hypot(dx, dy);
+    const normDist = (dx / (s.rx + 14)) ** 2 + (dy / (s.ry + 10)) ** 2;
+    const warnDist = (dx / (s.rx + 48)) ** 2 + (dy / (s.ry + 36)) ** 2;
 
-    if (dist < s.rx + 14) {
-      shoalHitTimer = 25;
-      const nx = dx / (dist || 1);
-      const ny = dy / (dist || 1);
-      playerShip.vx = nx * 3.2;
-      playerShip.vy = ny * 3.2;
-    } else if (dist < s.rx + 56) {
+    if (normDist <= 1 && shoalHitTimer === 0) {
+      shoalHitTimer = 35;
+      hull = Math.max(0, hull - 1);
+      const dist = Math.hypot(dx, dy) || 1;
+      playerShip.vx = (dx / dist) * 3.4;
+      playerShip.vy = (dy / dist) * 3.4;
+      if (hull === 0) {
+        gameOver = true;
+      }
+    } else if (warnDist <= 1) {
       shoalWarning = true;
     }
   }
 
-  if (shoalHitTimer > 0) {
-    hudStatus.textContent = "Shoal Hit!";
+  if (gameOver) {
+    hudStatus.textContent = "Shipwrecked!";
+  } else if (shoalHitTimer > 0) {
+    hudStatus.textContent = `Hull Damaged! (${hull}/3)`;
   } else if (shoalWarning) {
     hudStatus.textContent = "Warning: Shoal!";
   } else {
@@ -1235,8 +1291,43 @@ function drawScoreBadge() {
   ctx.font = "bold 13px system-ui, sans-serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.fillText(`Score: ${score}  |  Hull: ${hull}/3`, 24, 32);
   ctx.restore();
+}
+
+function drawGameOverOverlay(width, height) {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.82)";
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = "#f87171";
+  ctx.font = "bold 34px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Shipwrecked!", width / 2, height / 2 - 28);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "16px system-ui, sans-serif";
+  ctx.fillText(`Final Score: ${score}  |  Level ${currentLevel}`, width / 2, height / 2 + 8);
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "600 14px system-ui, sans-serif";
+  ctx.fillText("Press R to Sail Again", width / 2, height / 2 + 42);
+  ctx.restore();
+}
+
+function resetGame() {
+  score = 0;
+  currentLevel = 1;
+  hull = 3;
+  gameOver = false;
+  battery1 = 100;
+  battery2 = 100;
+  shoalHitTimer = 0;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
 }
 
 function drawLevelBadge(width) {
@@ -1673,21 +1764,27 @@ function updateShoals(width, height, horizonY) {
 
     const dx = playerShip.x - s.x;
     const dy = playerShip.y - s.y;
-    const dist = Math.hypot(dx, dy);
+    const normDist = (dx / (s.rx + 14)) ** 2 + (dy / (s.ry + 10)) ** 2;
+    const warnDist = (dx / (s.rx + 48)) ** 2 + (dy / (s.ry + 36)) ** 2;
 
-    if (dist < s.rx + 14) {
-      shoalHitTimer = 25;
-      const nx = dx / (dist || 1);
-      const ny = dy / (dist || 1);
-      playerShip.vx = nx * 3.2;
-      playerShip.vy = ny * 3.2;
-    } else if (dist < s.rx + 56) {
+    if (normDist <= 1 && shoalHitTimer === 0) {
+      shoalHitTimer = 35;
+      hull = Math.max(0, hull - 1);
+      const dist = Math.hypot(dx, dy) || 1;
+      playerShip.vx = (dx / dist) * 3.4;
+      playerShip.vy = (dy / dist) * 3.4;
+      if (hull === 0) {
+        gameOver = true;
+      }
+    } else if (warnDist <= 1) {
       shoalWarning = true;
     }
   }
 
-  if (shoalHitTimer > 0) {
-    hudStatus.textContent = "Shoal Hit!";
+  if (gameOver) {
+    hudStatus.textContent = "Shipwrecked!";
+  } else if (shoalHitTimer > 0) {
+    hudStatus.textContent = `Hull Damaged! (${hull}/3)`;
   } else if (shoalWarning) {
     hudStatus.textContent = "Warning: Shoal!";
   } else {
@@ -1866,8 +1963,43 @@ function drawScoreBadge() {
   ctx.font = "bold 13px system-ui, sans-serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.fillText(`Score: ${score}  |  Hull: ${hull}/3`, 24, 32);
   ctx.restore();
+}
+
+function drawGameOverOverlay(width, height) {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.82)";
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = "#f87171";
+  ctx.font = "bold 34px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Shipwrecked!", width / 2, height / 2 - 28);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "16px system-ui, sans-serif";
+  ctx.fillText(`Final Score: ${score}  |  Level ${currentLevel}`, width / 2, height / 2 + 8);
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "600 14px system-ui, sans-serif";
+  ctx.fillText("Press R to Sail Again", width / 2, height / 2 + 42);
+  ctx.restore();
+}
+
+function resetGame() {
+  score = 0;
+  currentLevel = 1;
+  hull = 3;
+  gameOver = false;
+  battery1 = 100;
+  battery2 = 100;
+  shoalHitTimer = 0;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
 }
 
 function drawLevelBadge(width) {
@@ -2328,21 +2460,27 @@ function updateShoals(width, height, horizonY) {
 
     const dx = playerShip.x - s.x;
     const dy = playerShip.y - s.y;
-    const dist = Math.hypot(dx, dy);
+    const normDist = (dx / (s.rx + 14)) ** 2 + (dy / (s.ry + 10)) ** 2;
+    const warnDist = (dx / (s.rx + 48)) ** 2 + (dy / (s.ry + 36)) ** 2;
 
-    if (dist < s.rx + 14) {
-      shoalHitTimer = 25;
-      const nx = dx / (dist || 1);
-      const ny = dy / (dist || 1);
-      playerShip.vx = nx * 3.2;
-      playerShip.vy = ny * 3.2;
-    } else if (dist < s.rx + 56) {
+    if (normDist <= 1 && shoalHitTimer === 0) {
+      shoalHitTimer = 35;
+      hull = Math.max(0, hull - 1);
+      const dist = Math.hypot(dx, dy) || 1;
+      playerShip.vx = (dx / dist) * 3.4;
+      playerShip.vy = (dy / dist) * 3.4;
+      if (hull === 0) {
+        gameOver = true;
+      }
+    } else if (warnDist <= 1) {
       shoalWarning = true;
     }
   }
 
-  if (shoalHitTimer > 0) {
-    hudStatus.textContent = "Shoal Hit!";
+  if (gameOver) {
+    hudStatus.textContent = "Shipwrecked!";
+  } else if (shoalHitTimer > 0) {
+    hudStatus.textContent = `Hull Damaged! (${hull}/3)`;
   } else if (shoalWarning) {
     hudStatus.textContent = "Warning: Shoal!";
   } else {
@@ -2521,8 +2659,43 @@ function drawScoreBadge() {
   ctx.font = "bold 13px system-ui, sans-serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.fillText(`Score: ${score}  |  Hull: ${hull}/3`, 24, 32);
   ctx.restore();
+}
+
+function drawGameOverOverlay(width, height) {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.82)";
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = "#f87171";
+  ctx.font = "bold 34px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Shipwrecked!", width / 2, height / 2 - 28);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "16px system-ui, sans-serif";
+  ctx.fillText(`Final Score: ${score}  |  Level ${currentLevel}`, width / 2, height / 2 + 8);
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "600 14px system-ui, sans-serif";
+  ctx.fillText("Press R to Sail Again", width / 2, height / 2 + 42);
+  ctx.restore();
+}
+
+function resetGame() {
+  score = 0;
+  currentLevel = 1;
+  hull = 3;
+  gameOver = false;
+  battery1 = 100;
+  battery2 = 100;
+  shoalHitTimer = 0;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
 }
 
 function drawLevelBadge(width) {
@@ -3026,21 +3199,27 @@ function updateShoals(width, height, horizonY) {
 
     const dx = playerShip.x - s.x;
     const dy = playerShip.y - s.y;
-    const dist = Math.hypot(dx, dy);
+    const normDist = (dx / (s.rx + 14)) ** 2 + (dy / (s.ry + 10)) ** 2;
+    const warnDist = (dx / (s.rx + 48)) ** 2 + (dy / (s.ry + 36)) ** 2;
 
-    if (dist < s.rx + 14) {
-      shoalHitTimer = 25;
-      const nx = dx / (dist || 1);
-      const ny = dy / (dist || 1);
-      playerShip.vx = nx * 3.2;
-      playerShip.vy = ny * 3.2;
-    } else if (dist < s.rx + 56) {
+    if (normDist <= 1 && shoalHitTimer === 0) {
+      shoalHitTimer = 35;
+      hull = Math.max(0, hull - 1);
+      const dist = Math.hypot(dx, dy) || 1;
+      playerShip.vx = (dx / dist) * 3.4;
+      playerShip.vy = (dy / dist) * 3.4;
+      if (hull === 0) {
+        gameOver = true;
+      }
+    } else if (warnDist <= 1) {
       shoalWarning = true;
     }
   }
 
-  if (shoalHitTimer > 0) {
-    hudStatus.textContent = "Shoal Hit!";
+  if (gameOver) {
+    hudStatus.textContent = "Shipwrecked!";
+  } else if (shoalHitTimer > 0) {
+    hudStatus.textContent = `Hull Damaged! (${hull}/3)`;
   } else if (shoalWarning) {
     hudStatus.textContent = "Warning: Shoal!";
   } else {
@@ -3219,8 +3398,43 @@ function drawScoreBadge() {
   ctx.font = "bold 13px system-ui, sans-serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.fillText(`Score: ${score}  |  Hull: ${hull}/3`, 24, 32);
   ctx.restore();
+}
+
+function drawGameOverOverlay(width, height) {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.82)";
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = "#f87171";
+  ctx.font = "bold 34px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Shipwrecked!", width / 2, height / 2 - 28);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "16px system-ui, sans-serif";
+  ctx.fillText(`Final Score: ${score}  |  Level ${currentLevel}`, width / 2, height / 2 + 8);
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "600 14px system-ui, sans-serif";
+  ctx.fillText("Press R to Sail Again", width / 2, height / 2 + 42);
+  ctx.restore();
+}
+
+function resetGame() {
+  score = 0;
+  currentLevel = 1;
+  hull = 3;
+  gameOver = false;
+  battery1 = 100;
+  battery2 = 100;
+  shoalHitTimer = 0;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
 }
 
 function drawLevelBadge(width) {
@@ -3711,21 +3925,27 @@ function updateShoals(width, height, horizonY) {
 
     const dx = playerShip.x - s.x;
     const dy = playerShip.y - s.y;
-    const dist = Math.hypot(dx, dy);
+    const normDist = (dx / (s.rx + 14)) ** 2 + (dy / (s.ry + 10)) ** 2;
+    const warnDist = (dx / (s.rx + 48)) ** 2 + (dy / (s.ry + 36)) ** 2;
 
-    if (dist < s.rx + 14) {
-      shoalHitTimer = 25;
-      const nx = dx / (dist || 1);
-      const ny = dy / (dist || 1);
-      playerShip.vx = nx * 3.2;
-      playerShip.vy = ny * 3.2;
-    } else if (dist < s.rx + 56) {
+    if (normDist <= 1 && shoalHitTimer === 0) {
+      shoalHitTimer = 35;
+      hull = Math.max(0, hull - 1);
+      const dist = Math.hypot(dx, dy) || 1;
+      playerShip.vx = (dx / dist) * 3.4;
+      playerShip.vy = (dy / dist) * 3.4;
+      if (hull === 0) {
+        gameOver = true;
+      }
+    } else if (warnDist <= 1) {
       shoalWarning = true;
     }
   }
 
-  if (shoalHitTimer > 0) {
-    hudStatus.textContent = "Shoal Hit!";
+  if (gameOver) {
+    hudStatus.textContent = "Shipwrecked!";
+  } else if (shoalHitTimer > 0) {
+    hudStatus.textContent = `Hull Damaged! (${hull}/3)`;
   } else if (shoalWarning) {
     hudStatus.textContent = "Warning: Shoal!";
   } else {
@@ -3904,8 +4124,43 @@ function drawScoreBadge() {
   ctx.font = "bold 13px system-ui, sans-serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.fillText(`Score: ${score}  |  Hull: ${hull}/3`, 24, 32);
   ctx.restore();
+}
+
+function drawGameOverOverlay(width, height) {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.82)";
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = "#f87171";
+  ctx.font = "bold 34px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Shipwrecked!", width / 2, height / 2 - 28);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "16px system-ui, sans-serif";
+  ctx.fillText(`Final Score: ${score}  |  Level ${currentLevel}`, width / 2, height / 2 + 8);
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "600 14px system-ui, sans-serif";
+  ctx.fillText("Press R to Sail Again", width / 2, height / 2 + 42);
+  ctx.restore();
+}
+
+function resetGame() {
+  score = 0;
+  currentLevel = 1;
+  hull = 3;
+  gameOver = false;
+  battery1 = 100;
+  battery2 = 100;
+  shoalHitTimer = 0;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
 }
 
 function drawLevelBadge(width) {
