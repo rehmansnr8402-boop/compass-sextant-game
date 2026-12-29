@@ -20,6 +20,50 @@
 
     <section class="canvas-frame" aria-label="Game viewport">
       <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+      <!-- Main Menu Overlay -->
+      <div class="menu-overlay" id="mainMenu" role="dialog" aria-label="Main Menu">
+        <div class="menu-card">
+          <div class="compass-emblem" id="compassEmblem" aria-hidden="true">
+            <svg viewBox="0 0 120 120" class="compass-svg">
+              <circle cx="60" cy="60" r="54" class="compass-ring-outer" />
+              <circle cx="60" cy="60" r="44" class="compass-ring-inner" />
+              <text x="60" y="20" class="compass-dir">N</text>
+              <text x="102" y="64" class="compass-dir">E</text>
+              <text x="60" y="108" class="compass-dir">S</text>
+              <text x="18" y="64" class="compass-dir">W</text>
+              <g class="compass-needle">
+                <polygon points="60,24 67,60 60,54 53,60" class="needle-north" />
+                <polygon points="60,96 67,60 60,66 53,60" class="needle-south" />
+              </g>
+              <circle cx="60" cy="60" r="5" class="compass-pin" />
+            </svg>
+          </div>
+
+          <h2 class="menu-heading">Set Sail, Navigator</h2>
+          <p class="menu-desc">Align your sextant with the stars and steer true across the twilight sea.</p>
+
+          <div class="menu-actions">
+            <button type="button" class="btn btn-primary" id="startGameBtn">Start Game</button>
+            <button type="button" class="btn btn-secondary" id="instructionsBtn">Instructions</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Instructions Overlay -->
+      <div class="menu-overlay hidden" id="instructionsPanel" role="dialog" aria-label="Instructions">
+        <div class="menu-card instructions-card">
+          <h2 class="menu-heading">Navigation Instructions</h2>
+          <ul class="instructions-list">
+            <li><strong>Read the Compass:</strong> Track your ship's heading in degrees and cardinal direction.</li>
+            <li><strong>Sight the Horizon:</strong> Use the sextant to measure celestial altitude above the horizon.</li>
+            <li><strong>Stay on Course:</strong> Adjust your heading to reach safe harbor before the storm hits.</li>
+          </ul>
+          <div class="menu-actions">
+            <button type="button" class="btn btn-primary" id="backToMenuBtn">Back to Menu</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <footer class="game-hud">
@@ -33,7 +77,7 @@
       </div>
       <div class="hud-pill">
         <span class="hud-label">Status</span>
-        <span class="hud-value">Ready to Sail</span>
+        <span class="hud-value" id="hudStatus">Main Menu</span>
       </div>
     </footer>
   </main>

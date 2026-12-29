@@ -1,6 +1,34 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+const mainMenu = document.getElementById("mainMenu");
+const instructionsPanel = document.getElementById("instructionsPanel");
+const startGameBtn = document.getElementById("startGameBtn");
+const instructionsBtn = document.getElementById("instructionsBtn");
+const backToMenuBtn = document.getElementById("backToMenuBtn");
+const hudStatus = document.getElementById("hudStatus");
+
+let gameStarted = false;
+
+startGameBtn.addEventListener("click", () => {
+  gameStarted = true;
+  mainMenu.classList.add("hidden");
+  instructionsPanel.classList.add("hidden");
+  hudStatus.textContent = "Sailing";
+});
+
+instructionsBtn.addEventListener("click", () => {
+  mainMenu.classList.add("hidden");
+  instructionsPanel.classList.remove("hidden");
+  hudStatus.textContent = "Instructions";
+});
+
+backToMenuBtn.addEventListener("click", () => {
+  instructionsPanel.classList.add("hidden");
+  mainMenu.classList.remove("hidden");
+  hudStatus.textContent = "Main Menu";
+});
+
 const stars = Array.from({ length: 48 }, (_, i) => ({
   x: ((i * 197) % 940) + 10,
   y: ((i * 89) % 270) + 12,
@@ -62,8 +90,9 @@ function drawOceanScene(time = 0) {
   ctx.lineTo(width, horizonY);
   ctx.stroke();
 
-  // Subtle center compass ring
-  drawCompassMotif(width / 2, horizonY - 48);
+  if (gameStarted) {
+    drawCompassMotif(width / 2, horizonY - 48, Math.sin(t * 0.7) * 0.12);
+  }
 
   requestAnimationFrame(drawOceanScene);
 }
@@ -82,23 +111,24 @@ function drawWaveLayer(baseY, amplitude, freq, phase, color) {
   ctx.fill();
 }
 
-function drawCompassMotif(cx, cy) {
+function drawCompassMotif(cx, cy, angle = 0) {
   ctx.save();
   ctx.translate(cx, cy);
 
-  ctx.strokeStyle = "rgba(212, 175, 55, 0.55)";
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.65)";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(0, 0, 42, 0, Math.PI * 2);
   ctx.stroke();
 
   ctx.fillStyle = "#f4ead2";
-  ctx.font = "bold 22px Georgia, serif";
+  ctx.font = "bold 20px Georgia, serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText("N", 0, -56);
 
-  ctx.fillStyle = "rgba(94, 234, 212, 0.85)";
+  ctx.rotate(angle);
+  ctx.fillStyle = "rgba(94, 234, 212, 0.9)";
   ctx.beginPath();
   ctx.moveTo(0, -30);
   ctx.lineTo(8, 0);
