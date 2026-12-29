@@ -15,7 +15,7 @@ const keys = new Set();
 
 window.addEventListener("keydown", (e) => {
   const key = e.key.toLowerCase();
-  if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key)) {
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "q", "e"].includes(key)) {
     if (gameStarted) e.preventDefault();
     keys.add(key);
   }
@@ -35,6 +35,8 @@ const playerShip = {
   friction: 0.92,
   maxSpeed: 4.2
 };
+
+let azimuthDeg = 45;
 
 startGameBtn.addEventListener("click", () => {
   gameStarted = true;
@@ -134,8 +136,9 @@ function drawOceanScene(time = 0) {
 
   if (gameStarted) {
     updatePlayerShip(width, height, horizonY);
+    updateAzimuthCompass();
     drawPlayerShip(playerShip, t);
-    drawCompassMotif(width / 2, horizonY - 48, playerShip.angle + Math.PI / 2);
+    drawCompassMotif(width / 2, horizonY - 56, (azimuthDeg * Math.PI) / 180);
   }
 
   requestAnimationFrame(drawOceanScene);
@@ -328,31 +331,73 @@ function drawWaveLayer(baseY, amplitude, freq, phase, color) {
   ctx.fill();
 }
 
+function updateAzimuthCompass() {
+  if (keys.has("q")) azimuthDeg = (azimuthDeg - 2 + 360) % 360;
+  if (keys.has("e")) azimuthDeg = (azimuthDeg + 2) % 360;
+}
+
 function drawCompassMotif(cx, cy, angle = 0) {
   ctx.save();
   ctx.translate(cx, cy);
 
-  ctx.strokeStyle = "rgba(212, 175, 55, 0.65)";
+  // Outer azimuth ring
+  ctx.fillStyle = "rgba(4, 17, 31, 0.72)";
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.75)";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(0, 0, 42, 0, Math.PI * 2);
+  ctx.arc(0, 0, 46, 0, Math.PI * 2);
+  ctx.fill();
   ctx.stroke();
 
+  // Degree tick marks
+  for (let i = 0; i < 24; i++) {
+    const tickAngle = (i * Math.PI) / 12;
+    const inner = i % 6 === 0 ? 36 : 40;
+    ctx.strokeStyle = i % 6 === 0 ? "rgba(212, 175, 55, 0.85)" : "rgba(94, 234, 212, 0.35)";
+    ctx.lineWidth = i % 6 === 0 ? 1.8 : 1;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(tickAngle) * inner, Math.sin(tickAngle) * inner);
+    ctx.lineTo(Math.cos(tickAngle) * 44, Math.sin(tickAngle) * 44);
+    ctx.stroke();
+  }
+
   ctx.fillStyle = "#f4ead2";
-  ctx.font = "bold 20px Georgia, serif";
+  ctx.font = "bold 14px Georgia, serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText("N", 0, -56);
 
+  // Rotating azimuth needle
+  ctx.save();
   ctx.rotate(angle);
-  ctx.fillStyle = "rgba(94, 234, 212, 0.9)";
+  ctx.fillStyle = "rgba(94, 234, 212, 0.95)";
   ctx.beginPath();
-  ctx.moveTo(0, -30);
-  ctx.lineTo(8, 0);
-  ctx.lineTo(0, 30);
-  ctx.lineTo(-8, 0);
+  ctx.moveTo(0, -34);
+  ctx.lineTo(7, 0);
+  ctx.lineTo(0, 10);
+  ctx.lineTo(-7, 0);
   ctx.closePath();
   ctx.fill();
+
+  ctx.fillStyle = "rgba(244, 234, 210, 0.45)";
+  ctx.beginPath();
+  ctx.moveTo(0, 34);
+  ctx.lineTo(6, 0);
+  ctx.lineTo(0, 10);
+  ctx.lineTo(-6, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Center pivot & azimuth readout
+  ctx.fillStyle = "#d4af37";
+  ctx.beginPath();
+  ctx.arc(0, 0, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(244, 234, 210, 0.9)";
+  ctx.font = "600 11px system-ui, sans-serif";
+  ctx.fillText(`Azimuth: ${String(Math.round(azimuthDeg)).padStart(3, "0")}° (Q / E)`, 0, 62);
 
   ctx.restore();
 }
