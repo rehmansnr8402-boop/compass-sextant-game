@@ -8,6 +8,7 @@ const instructionsBtn = document.getElementById("instructionsBtn");
 const backToMenuBtn = document.getElementById("backToMenuBtn");
 const hudStatus = document.getElementById("hudStatus");
 const hudHeading = document.getElementById("hudHeading");
+const hudHorizon = document.getElementById("hudHorizon");
 
 let gameStarted = false;
 
@@ -15,7 +16,7 @@ const keys = new Set();
 
 window.addEventListener("keydown", (e) => {
   const key = e.key.toLowerCase();
-  if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "q", "e"].includes(key)) {
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "q", "e", "z", "c"].includes(key)) {
     if (gameStarted) e.preventDefault();
     keys.add(key);
   }
@@ -37,6 +38,8 @@ const playerShip = {
 };
 
 let azimuthDeg = 45;
+let mirrorDeg = 120;
+let mirrorAligned = false;
 
 startGameBtn.addEventListener("click", () => {
   gameStarted = true;
@@ -137,8 +140,10 @@ function drawOceanScene(time = 0) {
   if (gameStarted) {
     updatePlayerShip(width, height, horizonY);
     updateAzimuthCompass();
+    updateHorizonMirror();
     drawPlayerShip(playerShip, t);
     drawCompassMotif(width / 2, horizonY - 56, (azimuthDeg * Math.PI) / 180);
+    drawHorizonMirror(width - 130, horizonY - 72, horizonY);
   }
 
   requestAnimationFrame(drawOceanScene);
@@ -334,6 +339,66 @@ function drawWaveLayer(baseY, amplitude, freq, phase, color) {
 function updateAzimuthCompass() {
   if (keys.has("q")) azimuthDeg = (azimuthDeg - 2 + 360) % 360;
   if (keys.has("e")) azimuthDeg = (azimuthDeg + 2) % 360;
+}
+
+function updateHorizonMirror() {
+  if (keys.has("z")) mirrorDeg = (mirrorDeg - 2 + 360) % 360;
+  if (keys.has("c")) mirrorDeg = (mirrorDeg + 2) % 360;
+
+  let diff = Math.abs(azimuthDeg - mirrorDeg);
+  if (diff > 180) diff = 360 - diff;
+  mirrorAligned = diff <= 6;
+
+  hudHorizon.textContent = mirrorAligned
+    ? `Aligned (${String(Math.round(mirrorDeg)).padStart(3, "0")}°)`
+    : `Mirror ${String(Math.round(mirrorDeg)).padStart(3, "0")}° (Z/C)`;
+}
+
+function drawHorizonMirror(mx, my) {
+  ctx.save();
+  ctx.translate(mx, my);
+
+  // Brass mirror frame
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = mirrorAligned ? "#5eead4" : "rgba(212, 175, 55, 0.8)";
+  ctx.lineWidth = mirrorAligned ? 2.5 : 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 38, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Split-glass horizon reflection
+  let diff = ((azimuthDeg - mirrorDeg + 540) % 360) - 180;
+  const offset = Math.max(-22, Math.min(22, diff * 0.25));
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, 34, 0, Math.PI * 2);
+  ctx.clip();
+
+  // Left half: true horizon
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.75)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-34, 0);
+  ctx.lineTo(0, 0);
+  ctx.stroke();
+
+  // Right half: reflected horizon (shifts with mirror alignment)
+  ctx.strokeStyle = mirrorAligned ? "#5eead4" : "#f4ead2";
+  ctx.beginPath();
+  ctx.moveTo(0, offset);
+  ctx.lineTo(34, offset);
+  ctx.stroke();
+  ctx.restore();
+
+  // Label
+  ctx.fillStyle = mirrorAligned ? "#5eead4" : "rgba(244, 234, 210, 0.9)";
+  ctx.font = "600 11px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(mirrorAligned ? "Horizon Locked" : `Mirror: ${String(Math.round(mirrorDeg)).padStart(3, "0")}° (Z/C)`, 0, 52);
+
+  ctx.restore();
 }
 
 function drawCompassMotif(cx, cy, angle = 0) {
