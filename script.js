@@ -7,8 +7,34 @@ const startGameBtn = document.getElementById("startGameBtn");
 const instructionsBtn = document.getElementById("instructionsBtn");
 const backToMenuBtn = document.getElementById("backToMenuBtn");
 const hudStatus = document.getElementById("hudStatus");
+const hudHeading = document.getElementById("hudHeading");
 
 let gameStarted = false;
+
+const keys = new Set();
+
+window.addEventListener("keydown", (e) => {
+  const key = e.key.toLowerCase();
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key)) {
+    if (gameStarted) e.preventDefault();
+    keys.add(key);
+  }
+});
+
+window.addEventListener("keyup", (e) => {
+  keys.delete(e.key.toLowerCase());
+});
+
+const playerShip = {
+  x: 480,
+  y: 440,
+  vx: 0,
+  vy: 0,
+  angle: -Math.PI / 2,
+  accel: 0.28,
+  friction: 0.92,
+  maxSpeed: 4.2
+};
 
 startGameBtn.addEventListener("click", () => {
   gameStarted = true;
@@ -107,10 +133,103 @@ function drawOceanScene(time = 0) {
   ctx.stroke();
 
   if (gameStarted) {
-    drawCompassMotif(width / 2, horizonY - 48, Math.sin(t * 0.7) * 0.12);
+    updatePlayerShip(width, height, horizonY);
+    drawPlayerShip(playerShip, t);
+    drawCompassMotif(width / 2, horizonY - 48, playerShip.angle + Math.PI / 2);
   }
 
   requestAnimationFrame(drawOceanScene);
+}
+
+function updatePlayerShip(width, height, horizonY) {
+  let ax = 0;
+  let ay = 0;
+
+  if (keys.has("arrowleft") || keys.has("a")) ax -= 1;
+  if (keys.has("arrowright") || keys.has("d")) ax += 1;
+  if (keys.has("arrowup") || keys.has("w")) ay -= 1;
+  if (keys.has("arrowdown") || keys.has("s")) ay += 1;
+
+  if (ax !== 0 || ay !== 0) {
+    const len = Math.hypot(ax, ay);
+    playerShip.vx += (ax / len) * playerShip.accel;
+    playerShip.vy += (ay / len) * playerShip.accel;
+  }
+
+  playerShip.vx *= playerShip.friction;
+  playerShip.vy *= playerShip.friction;
+
+  const speed = Math.hypot(playerShip.vx, playerShip.vy);
+  if (speed > playerShip.maxSpeed) {
+    playerShip.vx = (playerShip.vx / speed) * playerShip.maxSpeed;
+    playerShip.vy = (playerShip.vy / speed) * playerShip.maxSpeed;
+  }
+
+  playerShip.x = Math.max(28, Math.min(width - 28, playerShip.x + playerShip.vx));
+  playerShip.y = Math.max(horizonY + 22, Math.min(height - 24, playerShip.y + playerShip.vy));
+
+  if (speed > 0.15) {
+    const targetAngle = Math.atan2(playerShip.vy, playerShip.vx);
+    let diff = targetAngle - playerShip.angle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    playerShip.angle += diff * 0.14;
+
+    const deg = Math.round(((playerShip.angle * 180) / Math.PI + 450) % 360);
+    const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+    const cardinal = dirs[Math.round(deg / 45) % 8];
+    hudHeading.textContent = `${String(deg).padStart(3, "0")}° ${cardinal}`;
+  }
+}
+
+function drawPlayerShip(ship, t) {
+  ctx.save();
+  ctx.translate(ship.x, ship.y);
+  ctx.rotate(ship.angle);
+
+  // Water wake
+  const speed = Math.hypot(ship.vx, ship.vy);
+  if (speed > 0.2) {
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-16, -5);
+    ctx.lineTo(-28 - speed * 3, -10 - Math.sin(t * 6) * 2);
+    ctx.moveTo(-16, 5);
+    ctx.lineTo(-28 - speed * 3, 10 + Math.sin(t * 6) * 2);
+    ctx.stroke();
+  }
+
+  // Wooden hull
+  ctx.fillStyle = "#8b5a2b";
+  ctx.strokeStyle = "#d4af37";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(20, 0);
+  ctx.quadraticCurveTo(8, 10, -16, 7);
+  ctx.lineTo(-18, -7);
+  ctx.quadraticCurveTo(8, -10, 20, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Main sail
+  ctx.fillStyle = "#f4ead2";
+  ctx.beginPath();
+  ctx.moveTo(2, -12);
+  ctx.quadraticCurveTo(9, 0, 2, 12);
+  ctx.lineTo(-2, 10);
+  ctx.quadraticCurveTo(3, 0, -2, -10);
+  ctx.closePath();
+  ctx.fill();
+
+  // Mast
+  ctx.fillStyle = "#5c3a1b";
+  ctx.beginPath();
+  ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
 }
 
 function drawSeaChartOverlay(width, height, horizonY) {
