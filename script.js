@@ -49,6 +49,15 @@ const shoals = [
 let shoalWarning = false;
 let shoalHitTimer = 0;
 
+let score = 0;
+let rewardTimer = 0;
+const seaLane = {
+  startX: 90,
+  endX: 870,
+  y: 455,
+  targetSide: "right"
+};
+
 startGameBtn.addEventListener("click", () => {
   gameStarted = true;
   mainMenu.classList.add("hidden");
@@ -150,12 +159,17 @@ function drawOceanScene(time = 0) {
     updateAzimuthCompass();
     updateHorizonMirror();
     updateShoals(width, height, horizonY);
+    updateSeaLane();
+    drawSeaLane(t);
     drawShoals(t);
     drawPlayerShip(playerShip, t);
     drawCompassMotif(width / 2, horizonY - 56, (azimuthDeg * Math.PI) / 180);
     drawHorizonMirror(width - 130, horizonY - 72, horizonY);
+    drawScoreBadge();
     if (shoalWarning || shoalHitTimer > 0) {
       drawShoalWarningBanner(width);
+    } else if (rewardTimer > 0) {
+      drawRewardBanner(width);
     }
   }
 
@@ -324,6 +338,77 @@ function drawShoals(t) {
   }
 }
 
+function updateSeaLane() {
+  if (rewardTimer > 0) rewardTimer -= 1;
+  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
+  const dist = Math.hypot(playerShip.x - targetX, playerShip.y - seaLane.y);
+  if (dist < 32) {
+    score += 100;
+    rewardTimer = 90;
+    seaLane.targetSide = seaLane.targetSide === "right" ? "left" : "right";
+  }
+}
+
+function drawSeaLane(t) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([10, 10]);
+  ctx.beginPath();
+  ctx.moveTo(seaLane.startX, seaLane.y - 26);
+  ctx.lineTo(seaLane.endX, seaLane.y - 26);
+  ctx.moveTo(seaLane.startX, seaLane.y + 26);
+  ctx.lineTo(seaLane.endX, seaLane.y + 26);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
+  const pulse = 18 + Math.sin(t * 4) * 4;
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(targetX, seaLane.y, pulse, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "600 11px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("SAFE HARBOR", targetX, seaLane.y - 26);
+  ctx.restore();
+}
+
+function drawScoreBadge() {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.6)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(16, 16, 130, 32);
+  ctx.strokeRect(16, 16, 130, 32);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.restore();
+}
+
+function drawRewardBanner(width) {
+  ctx.save();
+  ctx.fillStyle = "rgba(16, 185, 129, 0.88)";
+  ctx.fillRect(width / 2 - 120, 16, 240, 30);
+  ctx.strokeStyle = "#f4ead2";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(width / 2 - 120, 16, 240, 30);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("SAFE PASSAGE! +100 PTS", width / 2, 31);
+  ctx.restore();
+}
+
 function drawShoalWarningBanner(width) {
   ctx.save();
   ctx.fillStyle = shoalHitTimer > 0 ? "rgba(220, 38, 38, 0.85)" : "rgba(217, 119, 6, 0.85)";
@@ -445,6 +530,77 @@ function drawShoals(t) {
   }
 }
 
+function updateSeaLane() {
+  if (rewardTimer > 0) rewardTimer -= 1;
+  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
+  const dist = Math.hypot(playerShip.x - targetX, playerShip.y - seaLane.y);
+  if (dist < 32) {
+    score += 100;
+    rewardTimer = 90;
+    seaLane.targetSide = seaLane.targetSide === "right" ? "left" : "right";
+  }
+}
+
+function drawSeaLane(t) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([10, 10]);
+  ctx.beginPath();
+  ctx.moveTo(seaLane.startX, seaLane.y - 26);
+  ctx.lineTo(seaLane.endX, seaLane.y - 26);
+  ctx.moveTo(seaLane.startX, seaLane.y + 26);
+  ctx.lineTo(seaLane.endX, seaLane.y + 26);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
+  const pulse = 18 + Math.sin(t * 4) * 4;
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(targetX, seaLane.y, pulse, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "600 11px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("SAFE HARBOR", targetX, seaLane.y - 26);
+  ctx.restore();
+}
+
+function drawScoreBadge() {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.6)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(16, 16, 130, 32);
+  ctx.strokeRect(16, 16, 130, 32);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.restore();
+}
+
+function drawRewardBanner(width) {
+  ctx.save();
+  ctx.fillStyle = "rgba(16, 185, 129, 0.88)";
+  ctx.fillRect(width / 2 - 120, 16, 240, 30);
+  ctx.strokeStyle = "#f4ead2";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(width / 2 - 120, 16, 240, 30);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("SAFE PASSAGE! +100 PTS", width / 2, 31);
+  ctx.restore();
+}
+
 function drawShoalWarningBanner(width) {
   ctx.save();
   ctx.fillStyle = shoalHitTimer > 0 ? "rgba(220, 38, 38, 0.85)" : "rgba(217, 119, 6, 0.85)";
@@ -542,6 +698,77 @@ function drawShoals(t) {
 
     ctx.restore();
   }
+}
+
+function updateSeaLane() {
+  if (rewardTimer > 0) rewardTimer -= 1;
+  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
+  const dist = Math.hypot(playerShip.x - targetX, playerShip.y - seaLane.y);
+  if (dist < 32) {
+    score += 100;
+    rewardTimer = 90;
+    seaLane.targetSide = seaLane.targetSide === "right" ? "left" : "right";
+  }
+}
+
+function drawSeaLane(t) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([10, 10]);
+  ctx.beginPath();
+  ctx.moveTo(seaLane.startX, seaLane.y - 26);
+  ctx.lineTo(seaLane.endX, seaLane.y - 26);
+  ctx.moveTo(seaLane.startX, seaLane.y + 26);
+  ctx.lineTo(seaLane.endX, seaLane.y + 26);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
+  const pulse = 18 + Math.sin(t * 4) * 4;
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(targetX, seaLane.y, pulse, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "600 11px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("SAFE HARBOR", targetX, seaLane.y - 26);
+  ctx.restore();
+}
+
+function drawScoreBadge() {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.6)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(16, 16, 130, 32);
+  ctx.strokeRect(16, 16, 130, 32);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.restore();
+}
+
+function drawRewardBanner(width) {
+  ctx.save();
+  ctx.fillStyle = "rgba(16, 185, 129, 0.88)";
+  ctx.fillRect(width / 2 - 120, 16, 240, 30);
+  ctx.strokeStyle = "#f4ead2";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(width / 2 - 120, 16, 240, 30);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("SAFE PASSAGE! +100 PTS", width / 2, 31);
+  ctx.restore();
 }
 
 function drawShoalWarningBanner(width) {
@@ -665,6 +892,77 @@ function drawShoals(t) {
 
     ctx.restore();
   }
+}
+
+function updateSeaLane() {
+  if (rewardTimer > 0) rewardTimer -= 1;
+  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
+  const dist = Math.hypot(playerShip.x - targetX, playerShip.y - seaLane.y);
+  if (dist < 32) {
+    score += 100;
+    rewardTimer = 90;
+    seaLane.targetSide = seaLane.targetSide === "right" ? "left" : "right";
+  }
+}
+
+function drawSeaLane(t) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([10, 10]);
+  ctx.beginPath();
+  ctx.moveTo(seaLane.startX, seaLane.y - 26);
+  ctx.lineTo(seaLane.endX, seaLane.y - 26);
+  ctx.moveTo(seaLane.startX, seaLane.y + 26);
+  ctx.lineTo(seaLane.endX, seaLane.y + 26);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
+  const pulse = 18 + Math.sin(t * 4) * 4;
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(targetX, seaLane.y, pulse, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "600 11px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("SAFE HARBOR", targetX, seaLane.y - 26);
+  ctx.restore();
+}
+
+function drawScoreBadge() {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.6)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(16, 16, 130, 32);
+  ctx.strokeRect(16, 16, 130, 32);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.restore();
+}
+
+function drawRewardBanner(width) {
+  ctx.save();
+  ctx.fillStyle = "rgba(16, 185, 129, 0.88)";
+  ctx.fillRect(width / 2 - 120, 16, 240, 30);
+  ctx.strokeStyle = "#f4ead2";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(width / 2 - 120, 16, 240, 30);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("SAFE PASSAGE! +100 PTS", width / 2, 31);
+  ctx.restore();
 }
 
 function drawShoalWarningBanner(width) {
@@ -833,6 +1131,77 @@ function drawShoals(t) {
   }
 }
 
+function updateSeaLane() {
+  if (rewardTimer > 0) rewardTimer -= 1;
+  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
+  const dist = Math.hypot(playerShip.x - targetX, playerShip.y - seaLane.y);
+  if (dist < 32) {
+    score += 100;
+    rewardTimer = 90;
+    seaLane.targetSide = seaLane.targetSide === "right" ? "left" : "right";
+  }
+}
+
+function drawSeaLane(t) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([10, 10]);
+  ctx.beginPath();
+  ctx.moveTo(seaLane.startX, seaLane.y - 26);
+  ctx.lineTo(seaLane.endX, seaLane.y - 26);
+  ctx.moveTo(seaLane.startX, seaLane.y + 26);
+  ctx.lineTo(seaLane.endX, seaLane.y + 26);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
+  const pulse = 18 + Math.sin(t * 4) * 4;
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(targetX, seaLane.y, pulse, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "600 11px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("SAFE HARBOR", targetX, seaLane.y - 26);
+  ctx.restore();
+}
+
+function drawScoreBadge() {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.6)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(16, 16, 130, 32);
+  ctx.strokeRect(16, 16, 130, 32);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.restore();
+}
+
+function drawRewardBanner(width) {
+  ctx.save();
+  ctx.fillStyle = "rgba(16, 185, 129, 0.88)";
+  ctx.fillRect(width / 2 - 120, 16, 240, 30);
+  ctx.strokeStyle = "#f4ead2";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(width / 2 - 120, 16, 240, 30);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("SAFE PASSAGE! +100 PTS", width / 2, 31);
+  ctx.restore();
+}
+
 function drawShoalWarningBanner(width) {
   ctx.save();
   ctx.fillStyle = shoalHitTimer > 0 ? "rgba(220, 38, 38, 0.85)" : "rgba(217, 119, 6, 0.85)";
@@ -984,6 +1353,77 @@ function drawShoals(t) {
 
     ctx.restore();
   }
+}
+
+function updateSeaLane() {
+  if (rewardTimer > 0) rewardTimer -= 1;
+  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
+  const dist = Math.hypot(playerShip.x - targetX, playerShip.y - seaLane.y);
+  if (dist < 32) {
+    score += 100;
+    rewardTimer = 90;
+    seaLane.targetSide = seaLane.targetSide === "right" ? "left" : "right";
+  }
+}
+
+function drawSeaLane(t) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([10, 10]);
+  ctx.beginPath();
+  ctx.moveTo(seaLane.startX, seaLane.y - 26);
+  ctx.lineTo(seaLane.endX, seaLane.y - 26);
+  ctx.moveTo(seaLane.startX, seaLane.y + 26);
+  ctx.lineTo(seaLane.endX, seaLane.y + 26);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
+  const pulse = 18 + Math.sin(t * 4) * 4;
+  ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(targetX, seaLane.y, pulse, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = "#5eead4";
+  ctx.font = "600 11px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("SAFE HARBOR", targetX, seaLane.y - 26);
+  ctx.restore();
+}
+
+function drawScoreBadge() {
+  ctx.save();
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.6)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(16, 16, 130, 32);
+  ctx.strokeRect(16, 16, 130, 32);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.restore();
+}
+
+function drawRewardBanner(width) {
+  ctx.save();
+  ctx.fillStyle = "rgba(16, 185, 129, 0.88)";
+  ctx.fillRect(width / 2 - 120, 16, 240, 30);
+  ctx.strokeStyle = "#f4ead2";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(width / 2 - 120, 16, 240, 30);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("SAFE PASSAGE! +100 PTS", width / 2, 31);
+  ctx.restore();
 }
 
 function drawShoalWarningBanner(width) {
