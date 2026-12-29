@@ -16,7 +16,7 @@ const keys = new Set();
 
 window.addEventListener("keydown", (e) => {
   const key = e.key.toLowerCase();
-  if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "q", "e", "z", "c"].includes(key)) {
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "q", "e", "z", "c", "shift", " "].includes(key)) {
     if (gameStarted) e.preventDefault();
     keys.add(key);
   }
@@ -51,6 +51,9 @@ let shoalHitTimer = 0;
 
 let score = 0;
 let rewardTimer = 0;
+let battery1 = 100;
+let battery2 = 100;
+let isDashing = false;
 const seaLane = {
   startX: 90,
   endX: 870,
@@ -166,6 +169,7 @@ function drawOceanScene(time = 0) {
     drawCompassMotif(width / 2, horizonY - 56, (azimuthDeg * Math.PI) / 180);
     drawHorizonMirror(width - 130, horizonY - 72, horizonY);
     drawScoreBadge();
+    drawDualBatteryGauge();
     if (shoalWarning || shoalHitTimer > 0) {
       drawShoalWarningBanner(width);
     } else if (rewardTimer > 0) {
@@ -185,19 +189,41 @@ function updatePlayerShip(width, height, horizonY) {
   if (keys.has("arrowup") || keys.has("w")) ay -= 1;
   if (keys.has("arrowdown") || keys.has("s")) ay += 1;
 
-  if (ax !== 0 || ay !== 0) {
+  const moving = ax !== 0 || ay !== 0;
+  const wantsDash = keys.has("shift") || keys.has(" ");
+  const hasEnergy = battery1 > 0 || battery2 > 0;
+  isDashing = moving && wantsDash && hasEnergy;
+
+  if (isDashing) {
+    if (battery2 > 0) {
+      battery2 = Math.max(0, battery2 - 0.75);
+    } else {
+      battery1 = Math.max(0, battery1 - 0.75);
+    }
+  } else {
+    if (battery1 < 100) {
+      battery1 = Math.min(100, battery1 + 0.22);
+    } else if (battery2 < 100) {
+      battery2 = Math.min(100, battery2 + 0.22);
+    }
+  }
+
+  const activeAccel = isDashing ? playerShip.accel * 1.85 : playerShip.accel;
+  const activeMaxSpeed = isDashing ? playerShip.maxSpeed * 1.75 : playerShip.maxSpeed;
+
+  if (moving) {
     const len = Math.hypot(ax, ay);
-    playerShip.vx += (ax / len) * playerShip.accel;
-    playerShip.vy += (ay / len) * playerShip.accel;
+    playerShip.vx += (ax / len) * activeAccel;
+    playerShip.vy += (ay / len) * activeAccel;
   }
 
   playerShip.vx *= playerShip.friction;
   playerShip.vy *= playerShip.friction;
 
   const speed = Math.hypot(playerShip.vx, playerShip.vy);
-  if (speed > playerShip.maxSpeed) {
-    playerShip.vx = (playerShip.vx / speed) * playerShip.maxSpeed;
-    playerShip.vy = (playerShip.vy / speed) * playerShip.maxSpeed;
+  if (speed > activeMaxSpeed) {
+    playerShip.vx = (playerShip.vx / speed) * activeMaxSpeed;
+    playerShip.vy = (playerShip.vy / speed) * activeMaxSpeed;
   }
 
   playerShip.x = Math.max(28, Math.min(width - 28, playerShip.x + playerShip.vx));
@@ -393,6 +419,46 @@ function drawScoreBadge() {
   ctx.restore();
 }
 
+function drawDualBatteryGauge() {
+  ctx.save();
+  const x = 16;
+  const y = 56;
+  const w = 130;
+  const h = 44;
+
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = isDashing ? "#5eead4" : "rgba(212, 175, 55, 0.6)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeRect(x, y, w, h);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "600 10px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(isDashing ? "DASHING (SHIFT)" : "BATTERY (SHIFT)", x + 8, y + 12);
+
+  // Cell 1 & Cell 2
+  const cells = [battery1, battery2];
+  cells.forEach((val, idx) => {
+    const cx = x + 8 + idx * 58;
+    const cy = y + 20;
+    const cw = 52;
+    const ch = 14;
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+    ctx.fillRect(cx, cy, cw, ch);
+
+    ctx.fillStyle = val > 30 ? "#5eead4" : "#f87171";
+    ctx.fillRect(cx + 1, cy + 1, ((cw - 2) * val) / 100, ch - 2);
+
+    ctx.strokeStyle = "rgba(244, 234, 210, 0.4)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx, cy, cw, ch);
+  });
+
+  ctx.restore();
+}
+
 function drawRewardBanner(width) {
   ctx.save();
   ctx.fillStyle = "rgba(16, 185, 129, 0.88)";
@@ -585,6 +651,46 @@ function drawScoreBadge() {
   ctx.restore();
 }
 
+function drawDualBatteryGauge() {
+  ctx.save();
+  const x = 16;
+  const y = 56;
+  const w = 130;
+  const h = 44;
+
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = isDashing ? "#5eead4" : "rgba(212, 175, 55, 0.6)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeRect(x, y, w, h);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "600 10px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(isDashing ? "DASHING (SHIFT)" : "BATTERY (SHIFT)", x + 8, y + 12);
+
+  // Cell 1 & Cell 2
+  const cells = [battery1, battery2];
+  cells.forEach((val, idx) => {
+    const cx = x + 8 + idx * 58;
+    const cy = y + 20;
+    const cw = 52;
+    const ch = 14;
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+    ctx.fillRect(cx, cy, cw, ch);
+
+    ctx.fillStyle = val > 30 ? "#5eead4" : "#f87171";
+    ctx.fillRect(cx + 1, cy + 1, ((cw - 2) * val) / 100, ch - 2);
+
+    ctx.strokeStyle = "rgba(244, 234, 210, 0.4)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx, cy, cw, ch);
+  });
+
+  ctx.restore();
+}
+
 function drawRewardBanner(width) {
   ctx.save();
   ctx.fillStyle = "rgba(16, 185, 129, 0.88)";
@@ -752,6 +858,46 @@ function drawScoreBadge() {
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.restore();
+}
+
+function drawDualBatteryGauge() {
+  ctx.save();
+  const x = 16;
+  const y = 56;
+  const w = 130;
+  const h = 44;
+
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = isDashing ? "#5eead4" : "rgba(212, 175, 55, 0.6)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeRect(x, y, w, h);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "600 10px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(isDashing ? "DASHING (SHIFT)" : "BATTERY (SHIFT)", x + 8, y + 12);
+
+  // Cell 1 & Cell 2
+  const cells = [battery1, battery2];
+  cells.forEach((val, idx) => {
+    const cx = x + 8 + idx * 58;
+    const cy = y + 20;
+    const cw = 52;
+    const ch = 14;
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+    ctx.fillRect(cx, cy, cw, ch);
+
+    ctx.fillStyle = val > 30 ? "#5eead4" : "#f87171";
+    ctx.fillRect(cx + 1, cy + 1, ((cw - 2) * val) / 100, ch - 2);
+
+    ctx.strokeStyle = "rgba(244, 234, 210, 0.4)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx, cy, cw, ch);
+  });
+
   ctx.restore();
 }
 
@@ -946,6 +1092,46 @@ function drawScoreBadge() {
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.restore();
+}
+
+function drawDualBatteryGauge() {
+  ctx.save();
+  const x = 16;
+  const y = 56;
+  const w = 130;
+  const h = 44;
+
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = isDashing ? "#5eead4" : "rgba(212, 175, 55, 0.6)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeRect(x, y, w, h);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "600 10px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(isDashing ? "DASHING (SHIFT)" : "BATTERY (SHIFT)", x + 8, y + 12);
+
+  // Cell 1 & Cell 2
+  const cells = [battery1, battery2];
+  cells.forEach((val, idx) => {
+    const cx = x + 8 + idx * 58;
+    const cy = y + 20;
+    const cw = 52;
+    const ch = 14;
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+    ctx.fillRect(cx, cy, cw, ch);
+
+    ctx.fillStyle = val > 30 ? "#5eead4" : "#f87171";
+    ctx.fillRect(cx + 1, cy + 1, ((cw - 2) * val) / 100, ch - 2);
+
+    ctx.strokeStyle = "rgba(244, 234, 210, 0.4)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx, cy, cw, ch);
+  });
+
   ctx.restore();
 }
 
@@ -1186,6 +1372,46 @@ function drawScoreBadge() {
   ctx.restore();
 }
 
+function drawDualBatteryGauge() {
+  ctx.save();
+  const x = 16;
+  const y = 56;
+  const w = 130;
+  const h = 44;
+
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = isDashing ? "#5eead4" : "rgba(212, 175, 55, 0.6)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeRect(x, y, w, h);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "600 10px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(isDashing ? "DASHING (SHIFT)" : "BATTERY (SHIFT)", x + 8, y + 12);
+
+  // Cell 1 & Cell 2
+  const cells = [battery1, battery2];
+  cells.forEach((val, idx) => {
+    const cx = x + 8 + idx * 58;
+    const cy = y + 20;
+    const cw = 52;
+    const ch = 14;
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+    ctx.fillRect(cx, cy, cw, ch);
+
+    ctx.fillStyle = val > 30 ? "#5eead4" : "#f87171";
+    ctx.fillRect(cx + 1, cy + 1, ((cw - 2) * val) / 100, ch - 2);
+
+    ctx.strokeStyle = "rgba(244, 234, 210, 0.4)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx, cy, cw, ch);
+  });
+
+  ctx.restore();
+}
+
 function drawRewardBanner(width) {
   ctx.save();
   ctx.fillStyle = "rgba(16, 185, 129, 0.88)";
@@ -1407,6 +1633,46 @@ function drawScoreBadge() {
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillText(`Score: ${score}`, 28, 32);
+  ctx.restore();
+}
+
+function drawDualBatteryGauge() {
+  ctx.save();
+  const x = 16;
+  const y = 56;
+  const w = 130;
+  const h = 44;
+
+  ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
+  ctx.strokeStyle = isDashing ? "#5eead4" : "rgba(212, 175, 55, 0.6)";
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeRect(x, y, w, h);
+
+  ctx.fillStyle = "#f4ead2";
+  ctx.font = "600 10px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(isDashing ? "DASHING (SHIFT)" : "BATTERY (SHIFT)", x + 8, y + 12);
+
+  // Cell 1 & Cell 2
+  const cells = [battery1, battery2];
+  cells.forEach((val, idx) => {
+    const cx = x + 8 + idx * 58;
+    const cy = y + 20;
+    const cw = 52;
+    const ch = 14;
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+    ctx.fillRect(cx, cy, cw, ch);
+
+    ctx.fillStyle = val > 30 ? "#5eead4" : "#f87171";
+    ctx.fillRect(cx + 1, cy + 1, ((cw - 2) * val) / 100, ch - 2);
+
+    ctx.strokeStyle = "rgba(244, 234, 210, 0.4)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx, cy, cw, ch);
+  });
+
   ctx.restore();
 }
 
