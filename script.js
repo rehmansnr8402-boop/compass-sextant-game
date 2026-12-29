@@ -454,6 +454,10 @@ function updateSeaLane() {
     const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
     const dist = Math.hypot(playerShip.x - targetX, playerShip.y - lane.y);
     if (dist < 32) {
+      if (currentLevel >= 3 && !mirrorAligned) {
+        hudStatus.textContent = "Align Compass!";
+        continue;
+      }
       score += 100;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
@@ -463,6 +467,10 @@ function updateSeaLane() {
           { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
           { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
         );
+      } else if (currentLevel === 2 && score >= 400) {
+        currentLevel = 3;
+        shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
+        storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
       }
     }
   }
@@ -590,7 +598,13 @@ function drawLevelBadge(width) {
   ctx.font = "bold 12px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : "Level 2: Split Lanes", width - 96, 32);
+  const levelLabel =
+    currentLevel === 1
+      ? "Level 1: Calm Sea"
+      : currentLevel === 2
+        ? "Level 2: Split Lanes"
+        : "Level 3: Stormy Seas";
+  ctx.fillText(levelLabel, width - 96, 32);
   ctx.restore();
 }
 
@@ -1093,6 +1107,10 @@ function updateSeaLane() {
     const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
     const dist = Math.hypot(playerShip.x - targetX, playerShip.y - lane.y);
     if (dist < 32) {
+      if (currentLevel >= 3 && !mirrorAligned) {
+        hudStatus.textContent = "Align Compass!";
+        continue;
+      }
       score += 100;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
@@ -1102,6 +1120,10 @@ function updateSeaLane() {
           { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
           { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
         );
+      } else if (currentLevel === 2 && score >= 400) {
+        currentLevel = 3;
+        shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
+        storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
       }
     }
   }
@@ -1229,7 +1251,13 @@ function drawLevelBadge(width) {
   ctx.font = "bold 12px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : "Level 2: Split Lanes", width - 96, 32);
+  const levelLabel =
+    currentLevel === 1
+      ? "Level 1: Calm Sea"
+      : currentLevel === 2
+        ? "Level 2: Split Lanes"
+        : "Level 3: Stormy Seas";
+  ctx.fillText(levelLabel, width - 96, 32);
   ctx.restore();
 }
 
@@ -1710,6 +1738,10 @@ function updateSeaLane() {
     const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
     const dist = Math.hypot(playerShip.x - targetX, playerShip.y - lane.y);
     if (dist < 32) {
+      if (currentLevel >= 3 && !mirrorAligned) {
+        hudStatus.textContent = "Align Compass!";
+        continue;
+      }
       score += 100;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
@@ -1719,6 +1751,10 @@ function updateSeaLane() {
           { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
           { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
         );
+      } else if (currentLevel === 2 && score >= 400) {
+        currentLevel = 3;
+        shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
+        storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
       }
     }
   }
@@ -1846,7 +1882,13 @@ function drawLevelBadge(width) {
   ctx.font = "bold 12px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : "Level 2: Split Lanes", width - 96, 32);
+  const levelLabel =
+    currentLevel === 1
+      ? "Level 1: Calm Sea"
+      : currentLevel === 2
+        ? "Level 2: Split Lanes"
+        : "Level 3: Stormy Seas";
+  ctx.fillText(levelLabel, width - 96, 32);
   ctx.restore();
 }
 
@@ -2351,6 +2393,10 @@ function updateSeaLane() {
     const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
     const dist = Math.hypot(playerShip.x - targetX, playerShip.y - lane.y);
     if (dist < 32) {
+      if (currentLevel >= 3 && !mirrorAligned) {
+        hudStatus.textContent = "Align Compass!";
+        continue;
+      }
       score += 100;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
@@ -2360,6 +2406,10 @@ function updateSeaLane() {
           { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
           { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
         );
+      } else if (currentLevel === 2 && score >= 400) {
+        currentLevel = 3;
+        shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
+        storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
       }
     }
   }
@@ -2487,7 +2537,13 @@ function drawLevelBadge(width) {
   ctx.font = "bold 12px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : "Level 2: Split Lanes", width - 96, 32);
+  const levelLabel =
+    currentLevel === 1
+      ? "Level 1: Calm Sea"
+      : currentLevel === 2
+        ? "Level 2: Split Lanes"
+        : "Level 3: Stormy Seas";
+  ctx.fillText(levelLabel, width - 96, 32);
   ctx.restore();
 }
 
@@ -3035,6 +3091,10 @@ function updateSeaLane() {
     const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
     const dist = Math.hypot(playerShip.x - targetX, playerShip.y - lane.y);
     if (dist < 32) {
+      if (currentLevel >= 3 && !mirrorAligned) {
+        hudStatus.textContent = "Align Compass!";
+        continue;
+      }
       score += 100;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
@@ -3044,6 +3104,10 @@ function updateSeaLane() {
           { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
           { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
         );
+      } else if (currentLevel === 2 && score >= 400) {
+        currentLevel = 3;
+        shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
+        storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
       }
     }
   }
@@ -3171,7 +3235,13 @@ function drawLevelBadge(width) {
   ctx.font = "bold 12px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : "Level 2: Split Lanes", width - 96, 32);
+  const levelLabel =
+    currentLevel === 1
+      ? "Level 1: Calm Sea"
+      : currentLevel === 2
+        ? "Level 2: Split Lanes"
+        : "Level 3: Stormy Seas";
+  ctx.fillText(levelLabel, width - 96, 32);
   ctx.restore();
 }
 
@@ -3706,6 +3776,10 @@ function updateSeaLane() {
     const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
     const dist = Math.hypot(playerShip.x - targetX, playerShip.y - lane.y);
     if (dist < 32) {
+      if (currentLevel >= 3 && !mirrorAligned) {
+        hudStatus.textContent = "Align Compass!";
+        continue;
+      }
       score += 100;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
@@ -3715,6 +3789,10 @@ function updateSeaLane() {
           { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
           { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
         );
+      } else if (currentLevel === 2 && score >= 400) {
+        currentLevel = 3;
+        shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
+        storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
       }
     }
   }
@@ -3842,7 +3920,13 @@ function drawLevelBadge(width) {
   ctx.font = "bold 12px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : "Level 2: Split Lanes", width - 96, 32);
+  const levelLabel =
+    currentLevel === 1
+      ? "Level 1: Calm Sea"
+      : currentLevel === 2
+        ? "Level 2: Split Lanes"
+        : "Level 3: Stormy Seas";
+  ctx.fillText(levelLabel, width - 96, 32);
   ctx.restore();
 }
 
