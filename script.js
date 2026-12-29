@@ -66,6 +66,10 @@ const seaLane = {
   y: 455,
   targetSide: "right"
 };
+const splitLanes = [
+  { startX: 90, endX: 870, y: 405, targetSide: "right" },
+  { startX: 90, endX: 870, y: 495, targetSide: "right" }
+];
 
 startGameBtn.addEventListener("click", () => {
   gameStarted = true;
@@ -209,16 +213,18 @@ function updatePlayerShip(width, height, horizonY) {
   isDashing = moving && wantsDash && hasEnergy;
 
   if (isDashing) {
+    const drain = currentLevel >= 2 ? 1.15 : 0.75;
     if (battery2 > 0) {
-      battery2 = Math.max(0, battery2 - 0.75);
+      battery2 = Math.max(0, battery2 - drain);
     } else {
-      battery1 = Math.max(0, battery1 - 0.75);
+      battery1 = Math.max(0, battery1 - drain);
     }
   } else {
+    const recharge = currentLevel >= 2 ? 0.14 : 0.22;
     if (battery1 < 100) {
-      battery1 = Math.min(100, battery1 + 0.22);
+      battery1 = Math.min(100, battery1 + recharge);
     } else if (battery2 < 100) {
-      battery2 = Math.min(100, battery2 + 0.22);
+      battery2 = Math.min(100, battery2 + recharge);
     }
   }
 
@@ -443,40 +449,53 @@ function drawShoals(t) {
 
 function updateSeaLane() {
   if (rewardTimer > 0) rewardTimer -= 1;
-  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
-  const dist = Math.hypot(playerShip.x - targetX, playerShip.y - seaLane.y);
-  if (dist < 32) {
-    score += 100;
-    rewardTimer = 90;
-    seaLane.targetSide = seaLane.targetSide === "right" ? "left" : "right";
+  const activeLanes = currentLevel >= 2 ? splitLanes : [seaLane];
+  for (const lane of activeLanes) {
+    const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
+    const dist = Math.hypot(playerShip.x - targetX, playerShip.y - lane.y);
+    if (dist < 32) {
+      score += 100;
+      rewardTimer = 90;
+      lane.targetSide = lane.targetSide === "right" ? "left" : "right";
+      if (currentLevel === 1 && score >= 200) {
+        currentLevel = 2;
+        shoals.push(
+          { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
+          { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
+        );
+      }
+    }
   }
 }
 
 function drawSeaLane(t) {
   ctx.save();
-  ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
-  ctx.lineWidth = 2;
-  ctx.setLineDash([10, 10]);
-  ctx.beginPath();
-  ctx.moveTo(seaLane.startX, seaLane.y - 26);
-  ctx.lineTo(seaLane.endX, seaLane.y - 26);
-  ctx.moveTo(seaLane.startX, seaLane.y + 26);
-  ctx.lineTo(seaLane.endX, seaLane.y + 26);
-  ctx.stroke();
-  ctx.setLineDash([]);
+  const activeLanes = currentLevel >= 2 ? splitLanes : [seaLane];
+  for (const lane of activeLanes) {
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 10]);
+    ctx.beginPath();
+    ctx.moveTo(lane.startX, lane.y - 22);
+    ctx.lineTo(lane.endX, lane.y - 22);
+    ctx.moveTo(lane.startX, lane.y + 22);
+    ctx.lineTo(lane.endX, lane.y + 22);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
-  const pulse = 18 + Math.sin(t * 4) * 4;
-  ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(targetX, seaLane.y, pulse, 0, Math.PI * 2);
-  ctx.stroke();
+    const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
+    const pulse = 18 + Math.sin(t * 4) * 4;
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(targetX, lane.y, pulse, 0, Math.PI * 2);
+    ctx.stroke();
 
-  ctx.fillStyle = "#5eead4";
-  ctx.font = "600 11px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("SAFE HARBOR", targetX, seaLane.y - 26);
+    ctx.fillStyle = "#5eead4";
+    ctx.font = "600 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("SAFE HARBOR", targetX, lane.y - 26);
+  }
   ctx.restore();
 }
 
@@ -571,7 +590,7 @@ function drawLevelBadge(width) {
   ctx.font = "bold 12px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : `Level ${currentLevel}`, width - 96, 32);
+  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : "Level 2: Split Lanes", width - 96, 32);
   ctx.restore();
 }
 
@@ -1069,40 +1088,53 @@ function drawShoals(t) {
 
 function updateSeaLane() {
   if (rewardTimer > 0) rewardTimer -= 1;
-  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
-  const dist = Math.hypot(playerShip.x - targetX, playerShip.y - seaLane.y);
-  if (dist < 32) {
-    score += 100;
-    rewardTimer = 90;
-    seaLane.targetSide = seaLane.targetSide === "right" ? "left" : "right";
+  const activeLanes = currentLevel >= 2 ? splitLanes : [seaLane];
+  for (const lane of activeLanes) {
+    const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
+    const dist = Math.hypot(playerShip.x - targetX, playerShip.y - lane.y);
+    if (dist < 32) {
+      score += 100;
+      rewardTimer = 90;
+      lane.targetSide = lane.targetSide === "right" ? "left" : "right";
+      if (currentLevel === 1 && score >= 200) {
+        currentLevel = 2;
+        shoals.push(
+          { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
+          { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
+        );
+      }
+    }
   }
 }
 
 function drawSeaLane(t) {
   ctx.save();
-  ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
-  ctx.lineWidth = 2;
-  ctx.setLineDash([10, 10]);
-  ctx.beginPath();
-  ctx.moveTo(seaLane.startX, seaLane.y - 26);
-  ctx.lineTo(seaLane.endX, seaLane.y - 26);
-  ctx.moveTo(seaLane.startX, seaLane.y + 26);
-  ctx.lineTo(seaLane.endX, seaLane.y + 26);
-  ctx.stroke();
-  ctx.setLineDash([]);
+  const activeLanes = currentLevel >= 2 ? splitLanes : [seaLane];
+  for (const lane of activeLanes) {
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 10]);
+    ctx.beginPath();
+    ctx.moveTo(lane.startX, lane.y - 22);
+    ctx.lineTo(lane.endX, lane.y - 22);
+    ctx.moveTo(lane.startX, lane.y + 22);
+    ctx.lineTo(lane.endX, lane.y + 22);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
-  const pulse = 18 + Math.sin(t * 4) * 4;
-  ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(targetX, seaLane.y, pulse, 0, Math.PI * 2);
-  ctx.stroke();
+    const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
+    const pulse = 18 + Math.sin(t * 4) * 4;
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(targetX, lane.y, pulse, 0, Math.PI * 2);
+    ctx.stroke();
 
-  ctx.fillStyle = "#5eead4";
-  ctx.font = "600 11px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("SAFE HARBOR", targetX, seaLane.y - 26);
+    ctx.fillStyle = "#5eead4";
+    ctx.font = "600 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("SAFE HARBOR", targetX, lane.y - 26);
+  }
   ctx.restore();
 }
 
@@ -1197,7 +1229,7 @@ function drawLevelBadge(width) {
   ctx.font = "bold 12px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : `Level ${currentLevel}`, width - 96, 32);
+  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : "Level 2: Split Lanes", width - 96, 32);
   ctx.restore();
 }
 
@@ -1673,40 +1705,53 @@ function drawShoals(t) {
 
 function updateSeaLane() {
   if (rewardTimer > 0) rewardTimer -= 1;
-  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
-  const dist = Math.hypot(playerShip.x - targetX, playerShip.y - seaLane.y);
-  if (dist < 32) {
-    score += 100;
-    rewardTimer = 90;
-    seaLane.targetSide = seaLane.targetSide === "right" ? "left" : "right";
+  const activeLanes = currentLevel >= 2 ? splitLanes : [seaLane];
+  for (const lane of activeLanes) {
+    const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
+    const dist = Math.hypot(playerShip.x - targetX, playerShip.y - lane.y);
+    if (dist < 32) {
+      score += 100;
+      rewardTimer = 90;
+      lane.targetSide = lane.targetSide === "right" ? "left" : "right";
+      if (currentLevel === 1 && score >= 200) {
+        currentLevel = 2;
+        shoals.push(
+          { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
+          { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
+        );
+      }
+    }
   }
 }
 
 function drawSeaLane(t) {
   ctx.save();
-  ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
-  ctx.lineWidth = 2;
-  ctx.setLineDash([10, 10]);
-  ctx.beginPath();
-  ctx.moveTo(seaLane.startX, seaLane.y - 26);
-  ctx.lineTo(seaLane.endX, seaLane.y - 26);
-  ctx.moveTo(seaLane.startX, seaLane.y + 26);
-  ctx.lineTo(seaLane.endX, seaLane.y + 26);
-  ctx.stroke();
-  ctx.setLineDash([]);
+  const activeLanes = currentLevel >= 2 ? splitLanes : [seaLane];
+  for (const lane of activeLanes) {
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 10]);
+    ctx.beginPath();
+    ctx.moveTo(lane.startX, lane.y - 22);
+    ctx.lineTo(lane.endX, lane.y - 22);
+    ctx.moveTo(lane.startX, lane.y + 22);
+    ctx.lineTo(lane.endX, lane.y + 22);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
-  const pulse = 18 + Math.sin(t * 4) * 4;
-  ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(targetX, seaLane.y, pulse, 0, Math.PI * 2);
-  ctx.stroke();
+    const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
+    const pulse = 18 + Math.sin(t * 4) * 4;
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(targetX, lane.y, pulse, 0, Math.PI * 2);
+    ctx.stroke();
 
-  ctx.fillStyle = "#5eead4";
-  ctx.font = "600 11px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("SAFE HARBOR", targetX, seaLane.y - 26);
+    ctx.fillStyle = "#5eead4";
+    ctx.font = "600 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("SAFE HARBOR", targetX, lane.y - 26);
+  }
   ctx.restore();
 }
 
@@ -1801,7 +1846,7 @@ function drawLevelBadge(width) {
   ctx.font = "bold 12px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : `Level ${currentLevel}`, width - 96, 32);
+  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : "Level 2: Split Lanes", width - 96, 32);
   ctx.restore();
 }
 
@@ -2301,40 +2346,53 @@ function drawShoals(t) {
 
 function updateSeaLane() {
   if (rewardTimer > 0) rewardTimer -= 1;
-  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
-  const dist = Math.hypot(playerShip.x - targetX, playerShip.y - seaLane.y);
-  if (dist < 32) {
-    score += 100;
-    rewardTimer = 90;
-    seaLane.targetSide = seaLane.targetSide === "right" ? "left" : "right";
+  const activeLanes = currentLevel >= 2 ? splitLanes : [seaLane];
+  for (const lane of activeLanes) {
+    const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
+    const dist = Math.hypot(playerShip.x - targetX, playerShip.y - lane.y);
+    if (dist < 32) {
+      score += 100;
+      rewardTimer = 90;
+      lane.targetSide = lane.targetSide === "right" ? "left" : "right";
+      if (currentLevel === 1 && score >= 200) {
+        currentLevel = 2;
+        shoals.push(
+          { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
+          { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
+        );
+      }
+    }
   }
 }
 
 function drawSeaLane(t) {
   ctx.save();
-  ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
-  ctx.lineWidth = 2;
-  ctx.setLineDash([10, 10]);
-  ctx.beginPath();
-  ctx.moveTo(seaLane.startX, seaLane.y - 26);
-  ctx.lineTo(seaLane.endX, seaLane.y - 26);
-  ctx.moveTo(seaLane.startX, seaLane.y + 26);
-  ctx.lineTo(seaLane.endX, seaLane.y + 26);
-  ctx.stroke();
-  ctx.setLineDash([]);
+  const activeLanes = currentLevel >= 2 ? splitLanes : [seaLane];
+  for (const lane of activeLanes) {
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 10]);
+    ctx.beginPath();
+    ctx.moveTo(lane.startX, lane.y - 22);
+    ctx.lineTo(lane.endX, lane.y - 22);
+    ctx.moveTo(lane.startX, lane.y + 22);
+    ctx.lineTo(lane.endX, lane.y + 22);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
-  const pulse = 18 + Math.sin(t * 4) * 4;
-  ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(targetX, seaLane.y, pulse, 0, Math.PI * 2);
-  ctx.stroke();
+    const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
+    const pulse = 18 + Math.sin(t * 4) * 4;
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(targetX, lane.y, pulse, 0, Math.PI * 2);
+    ctx.stroke();
 
-  ctx.fillStyle = "#5eead4";
-  ctx.font = "600 11px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("SAFE HARBOR", targetX, seaLane.y - 26);
+    ctx.fillStyle = "#5eead4";
+    ctx.font = "600 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("SAFE HARBOR", targetX, lane.y - 26);
+  }
   ctx.restore();
 }
 
@@ -2429,7 +2487,7 @@ function drawLevelBadge(width) {
   ctx.font = "bold 12px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : `Level ${currentLevel}`, width - 96, 32);
+  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : "Level 2: Split Lanes", width - 96, 32);
   ctx.restore();
 }
 
@@ -2972,40 +3030,53 @@ function drawShoals(t) {
 
 function updateSeaLane() {
   if (rewardTimer > 0) rewardTimer -= 1;
-  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
-  const dist = Math.hypot(playerShip.x - targetX, playerShip.y - seaLane.y);
-  if (dist < 32) {
-    score += 100;
-    rewardTimer = 90;
-    seaLane.targetSide = seaLane.targetSide === "right" ? "left" : "right";
+  const activeLanes = currentLevel >= 2 ? splitLanes : [seaLane];
+  for (const lane of activeLanes) {
+    const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
+    const dist = Math.hypot(playerShip.x - targetX, playerShip.y - lane.y);
+    if (dist < 32) {
+      score += 100;
+      rewardTimer = 90;
+      lane.targetSide = lane.targetSide === "right" ? "left" : "right";
+      if (currentLevel === 1 && score >= 200) {
+        currentLevel = 2;
+        shoals.push(
+          { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
+          { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
+        );
+      }
+    }
   }
 }
 
 function drawSeaLane(t) {
   ctx.save();
-  ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
-  ctx.lineWidth = 2;
-  ctx.setLineDash([10, 10]);
-  ctx.beginPath();
-  ctx.moveTo(seaLane.startX, seaLane.y - 26);
-  ctx.lineTo(seaLane.endX, seaLane.y - 26);
-  ctx.moveTo(seaLane.startX, seaLane.y + 26);
-  ctx.lineTo(seaLane.endX, seaLane.y + 26);
-  ctx.stroke();
-  ctx.setLineDash([]);
+  const activeLanes = currentLevel >= 2 ? splitLanes : [seaLane];
+  for (const lane of activeLanes) {
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 10]);
+    ctx.beginPath();
+    ctx.moveTo(lane.startX, lane.y - 22);
+    ctx.lineTo(lane.endX, lane.y - 22);
+    ctx.moveTo(lane.startX, lane.y + 22);
+    ctx.lineTo(lane.endX, lane.y + 22);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
-  const pulse = 18 + Math.sin(t * 4) * 4;
-  ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(targetX, seaLane.y, pulse, 0, Math.PI * 2);
-  ctx.stroke();
+    const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
+    const pulse = 18 + Math.sin(t * 4) * 4;
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(targetX, lane.y, pulse, 0, Math.PI * 2);
+    ctx.stroke();
 
-  ctx.fillStyle = "#5eead4";
-  ctx.font = "600 11px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("SAFE HARBOR", targetX, seaLane.y - 26);
+    ctx.fillStyle = "#5eead4";
+    ctx.font = "600 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("SAFE HARBOR", targetX, lane.y - 26);
+  }
   ctx.restore();
 }
 
@@ -3100,7 +3171,7 @@ function drawLevelBadge(width) {
   ctx.font = "bold 12px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : `Level ${currentLevel}`, width - 96, 32);
+  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : "Level 2: Split Lanes", width - 96, 32);
   ctx.restore();
 }
 
@@ -3630,40 +3701,53 @@ function drawShoals(t) {
 
 function updateSeaLane() {
   if (rewardTimer > 0) rewardTimer -= 1;
-  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
-  const dist = Math.hypot(playerShip.x - targetX, playerShip.y - seaLane.y);
-  if (dist < 32) {
-    score += 100;
-    rewardTimer = 90;
-    seaLane.targetSide = seaLane.targetSide === "right" ? "left" : "right";
+  const activeLanes = currentLevel >= 2 ? splitLanes : [seaLane];
+  for (const lane of activeLanes) {
+    const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
+    const dist = Math.hypot(playerShip.x - targetX, playerShip.y - lane.y);
+    if (dist < 32) {
+      score += 100;
+      rewardTimer = 90;
+      lane.targetSide = lane.targetSide === "right" ? "left" : "right";
+      if (currentLevel === 1 && score >= 200) {
+        currentLevel = 2;
+        shoals.push(
+          { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
+          { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
+        );
+      }
+    }
   }
 }
 
 function drawSeaLane(t) {
   ctx.save();
-  ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
-  ctx.lineWidth = 2;
-  ctx.setLineDash([10, 10]);
-  ctx.beginPath();
-  ctx.moveTo(seaLane.startX, seaLane.y - 26);
-  ctx.lineTo(seaLane.endX, seaLane.y - 26);
-  ctx.moveTo(seaLane.startX, seaLane.y + 26);
-  ctx.lineTo(seaLane.endX, seaLane.y + 26);
-  ctx.stroke();
-  ctx.setLineDash([]);
+  const activeLanes = currentLevel >= 2 ? splitLanes : [seaLane];
+  for (const lane of activeLanes) {
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 10]);
+    ctx.beginPath();
+    ctx.moveTo(lane.startX, lane.y - 22);
+    ctx.lineTo(lane.endX, lane.y - 22);
+    ctx.moveTo(lane.startX, lane.y + 22);
+    ctx.lineTo(lane.endX, lane.y + 22);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-  const targetX = seaLane.targetSide === "right" ? seaLane.endX : seaLane.startX;
-  const pulse = 18 + Math.sin(t * 4) * 4;
-  ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(targetX, seaLane.y, pulse, 0, Math.PI * 2);
-  ctx.stroke();
+    const targetX = lane.targetSide === "right" ? lane.endX : lane.startX;
+    const pulse = 18 + Math.sin(t * 4) * 4;
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.85)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(targetX, lane.y, pulse, 0, Math.PI * 2);
+    ctx.stroke();
 
-  ctx.fillStyle = "#5eead4";
-  ctx.font = "600 11px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("SAFE HARBOR", targetX, seaLane.y - 26);
+    ctx.fillStyle = "#5eead4";
+    ctx.font = "600 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("SAFE HARBOR", targetX, lane.y - 26);
+  }
   ctx.restore();
 }
 
@@ -3758,7 +3842,7 @@ function drawLevelBadge(width) {
   ctx.font = "bold 12px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : `Level ${currentLevel}`, width - 96, 32);
+  ctx.fillText(currentLevel === 1 ? "Level 1: Calm Sea" : "Level 2: Split Lanes", width - 96, 32);
   ctx.restore();
 }
 
