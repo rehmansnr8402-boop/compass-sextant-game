@@ -813,12 +813,6 @@ function drawLevelBadge(width) {
   ctx.restore();
 }
 
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(shoalHitTimer > 0 ? "SHOAL COLLISION!" : "WARNING: SHOAL AHEAD", width / 2, 31);
-  ctx.restore();
-}
-
 function updateStorms(width, height, horizonY, t) {
   inStorm = false;
   for (const st of storms) {
