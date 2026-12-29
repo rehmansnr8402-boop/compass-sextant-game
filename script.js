@@ -54,6 +54,11 @@ let rewardTimer = 0;
 let battery1 = 100;
 let battery2 = 100;
 let isDashing = false;
+const storms = [
+  { x: 380, y: 445, r: 54, vx: 0.45, vy: 0.12, phase: 0 },
+  { x: 610, y: 465, r: 48, vx: -0.4, vy: -0.1, phase: 2.1 }
+];
+let inStorm = false;
 const seaLane = {
   startX: 90,
   endX: 870,
@@ -162,9 +167,11 @@ function drawOceanScene(time = 0) {
     updateAzimuthCompass();
     updateHorizonMirror();
     updateShoals(width, height, horizonY);
+    updateStorms(width, height, horizonY, t);
     updateSeaLane();
     drawSeaLane(t);
     drawShoals(t);
+    drawStorms(t);
     drawPlayerShip(playerShip, t);
     drawCompassMotif(width / 2, horizonY - 56, (azimuthDeg * Math.PI) / 180);
     drawHorizonMirror(width - 130, horizonY - 72, horizonY);
@@ -293,6 +300,69 @@ function drawPlayerShip(ship, t) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function updateShoals(width, height, horizonY) {
   shoalWarning = false;
   if (shoalHitTimer > 0) shoalHitTimer -= 1;
@@ -403,6 +473,69 @@ function drawSeaLane(t) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawScoreBadge() {
   ctx.save();
   ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
@@ -417,6 +550,69 @@ function drawScoreBadge() {
   ctx.textBaseline = "middle";
   ctx.fillText(`Score: ${score}`, 28, 32);
   ctx.restore();
+}
+
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
 }
 
 function drawDualBatteryGauge() {
@@ -459,6 +655,69 @@ function drawDualBatteryGauge() {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawRewardBanner(width) {
   ctx.save();
   ctx.fillStyle = "rgba(16, 185, 129, 0.88)";
@@ -475,6 +734,69 @@ function drawRewardBanner(width) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawShoalWarningBanner(width) {
   ctx.save();
   ctx.fillStyle = shoalHitTimer > 0 ? "rgba(220, 38, 38, 0.85)" : "rgba(217, 119, 6, 0.85)";
@@ -489,6 +811,69 @@ function drawShoalWarningBanner(width) {
   ctx.textBaseline = "middle";
   ctx.fillText(shoalHitTimer > 0 ? "SHOAL COLLISION!" : "WARNING: SHOAL AHEAD", width / 2, 31);
   ctx.restore();
+}
+
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
 }
 
 function drawSeaChartOverlay(width, height, horizonY) {
@@ -525,6 +910,69 @@ function drawSeaChartOverlay(width, height, horizonY) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function updateShoals(width, height, horizonY) {
   shoalWarning = false;
   if (shoalHitTimer > 0) shoalHitTimer -= 1;
@@ -635,6 +1083,69 @@ function drawSeaLane(t) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawScoreBadge() {
   ctx.save();
   ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
@@ -649,6 +1160,69 @@ function drawScoreBadge() {
   ctx.textBaseline = "middle";
   ctx.fillText(`Score: ${score}`, 28, 32);
   ctx.restore();
+}
+
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
 }
 
 function drawDualBatteryGauge() {
@@ -691,6 +1265,69 @@ function drawDualBatteryGauge() {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawRewardBanner(width) {
   ctx.save();
   ctx.fillStyle = "rgba(16, 185, 129, 0.88)";
@@ -707,6 +1344,69 @@ function drawRewardBanner(width) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawShoalWarningBanner(width) {
   ctx.save();
   ctx.fillStyle = shoalHitTimer > 0 ? "rgba(220, 38, 38, 0.85)" : "rgba(217, 119, 6, 0.85)";
@@ -721,6 +1421,69 @@ function drawShoalWarningBanner(width) {
   ctx.textBaseline = "middle";
   ctx.fillText(shoalHitTimer > 0 ? "SHOAL COLLISION!" : "WARNING: SHOAL AHEAD", width / 2, 31);
   ctx.restore();
+}
+
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
 }
 
 function drawWaterShimmer(moonX, horizonY, height, t) {
@@ -735,6 +1498,69 @@ function drawWaterShimmer(moonX, horizonY, height, t) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function updateShoals(width, height, horizonY) {
   shoalWarning = false;
   if (shoalHitTimer > 0) shoalHitTimer -= 1;
@@ -845,6 +1671,69 @@ function drawSeaLane(t) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawScoreBadge() {
   ctx.save();
   ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
@@ -859,6 +1748,69 @@ function drawScoreBadge() {
   ctx.textBaseline = "middle";
   ctx.fillText(`Score: ${score}`, 28, 32);
   ctx.restore();
+}
+
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
 }
 
 function drawDualBatteryGauge() {
@@ -901,6 +1853,69 @@ function drawDualBatteryGauge() {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawRewardBanner(width) {
   ctx.save();
   ctx.fillStyle = "rgba(16, 185, 129, 0.88)";
@@ -917,6 +1932,69 @@ function drawRewardBanner(width) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawShoalWarningBanner(width) {
   ctx.save();
   ctx.fillStyle = shoalHitTimer > 0 ? "rgba(220, 38, 38, 0.85)" : "rgba(217, 119, 6, 0.85)";
@@ -931,6 +2009,69 @@ function drawShoalWarningBanner(width) {
   ctx.textBaseline = "middle";
   ctx.fillText(shoalHitTimer > 0 ? "SHOAL COLLISION!" : "WARNING: SHOAL AHEAD", width / 2, 31);
   ctx.restore();
+}
+
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
 }
 
 function drawIsland(island, t) {
@@ -969,6 +2110,69 @@ function drawIsland(island, t) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function updateShoals(width, height, horizonY) {
   shoalWarning = false;
   if (shoalHitTimer > 0) shoalHitTimer -= 1;
@@ -1079,6 +2283,69 @@ function drawSeaLane(t) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawScoreBadge() {
   ctx.save();
   ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
@@ -1093,6 +2360,69 @@ function drawScoreBadge() {
   ctx.textBaseline = "middle";
   ctx.fillText(`Score: ${score}`, 28, 32);
   ctx.restore();
+}
+
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
 }
 
 function drawDualBatteryGauge() {
@@ -1135,6 +2465,69 @@ function drawDualBatteryGauge() {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawRewardBanner(width) {
   ctx.save();
   ctx.fillStyle = "rgba(16, 185, 129, 0.88)";
@@ -1151,6 +2544,69 @@ function drawRewardBanner(width) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawShoalWarningBanner(width) {
   ctx.save();
   ctx.fillStyle = shoalHitTimer > 0 ? "rgba(220, 38, 38, 0.85)" : "rgba(217, 119, 6, 0.85)";
@@ -1165,6 +2621,69 @@ function drawShoalWarningBanner(width) {
   ctx.textBaseline = "middle";
   ctx.fillText(shoalHitTimer > 0 ? "SHOAL COLLISION!" : "WARNING: SHOAL AHEAD", width / 2, 31);
   ctx.restore();
+}
+
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
 }
 
 function drawWaveLayer(baseY, amplitude, freq, phase, color) {
@@ -1246,6 +2765,69 @@ function drawHorizonMirror(mx, my) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function updateShoals(width, height, horizonY) {
   shoalWarning = false;
   if (shoalHitTimer > 0) shoalHitTimer -= 1;
@@ -1356,6 +2938,69 @@ function drawSeaLane(t) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawScoreBadge() {
   ctx.save();
   ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
@@ -1370,6 +3015,69 @@ function drawScoreBadge() {
   ctx.textBaseline = "middle";
   ctx.fillText(`Score: ${score}`, 28, 32);
   ctx.restore();
+}
+
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
 }
 
 function drawDualBatteryGauge() {
@@ -1412,6 +3120,69 @@ function drawDualBatteryGauge() {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawRewardBanner(width) {
   ctx.save();
   ctx.fillStyle = "rgba(16, 185, 129, 0.88)";
@@ -1428,6 +3199,69 @@ function drawRewardBanner(width) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawShoalWarningBanner(width) {
   ctx.save();
   ctx.fillStyle = shoalHitTimer > 0 ? "rgba(220, 38, 38, 0.85)" : "rgba(217, 119, 6, 0.85)";
@@ -1442,6 +3276,69 @@ function drawShoalWarningBanner(width) {
   ctx.textBaseline = "middle";
   ctx.fillText(shoalHitTimer > 0 ? "SHOAL COLLISION!" : "WARNING: SHOAL AHEAD", width / 2, 31);
   ctx.restore();
+}
+
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
 }
 
 function drawCompassMotif(cx, cy, angle = 0) {
@@ -1510,6 +3407,69 @@ function drawCompassMotif(cx, cy, angle = 0) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function updateShoals(width, height, horizonY) {
   shoalWarning = false;
   if (shoalHitTimer > 0) shoalHitTimer -= 1;
@@ -1620,6 +3580,69 @@ function drawSeaLane(t) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawScoreBadge() {
   ctx.save();
   ctx.fillStyle = "rgba(4, 17, 31, 0.78)";
@@ -1634,6 +3657,69 @@ function drawScoreBadge() {
   ctx.textBaseline = "middle";
   ctx.fillText(`Score: ${score}`, 28, 32);
   ctx.restore();
+}
+
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
 }
 
 function drawDualBatteryGauge() {
@@ -1676,6 +3762,69 @@ function drawDualBatteryGauge() {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawRewardBanner(width) {
   ctx.save();
   ctx.fillStyle = "rgba(16, 185, 129, 0.88)";
@@ -1692,6 +3841,69 @@ function drawRewardBanner(width) {
   ctx.restore();
 }
 
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
+}
+
 function drawShoalWarningBanner(width) {
   ctx.save();
   ctx.fillStyle = shoalHitTimer > 0 ? "rgba(220, 38, 38, 0.85)" : "rgba(217, 119, 6, 0.85)";
@@ -1706,6 +3918,69 @@ function drawShoalWarningBanner(width) {
   ctx.textBaseline = "middle";
   ctx.fillText(shoalHitTimer > 0 ? "SHOAL COLLISION!" : "WARNING: SHOAL AHEAD", width / 2, 31);
   ctx.restore();
+}
+
+function updateStorms(width, height, horizonY, t) {
+  inStorm = false;
+  for (const st of storms) {
+    st.x += st.vx;
+    st.y += st.vy;
+
+    if (st.x < st.r + 30 || st.x > width - st.r - 30) st.vx *= -1;
+    if (st.y < horizonY + 40 || st.y > height - st.r - 20) st.vy *= -1;
+
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    const dx = playerShip.x - st.x;
+    const dy = playerShip.y - st.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < st.r + 12) {
+      inStorm = true;
+      // Magnetic declination interference + route block pushback
+      azimuthDeg = (azimuthDeg + Math.sin(t * 10) * 1.8 + 360) % 360;
+      const nx = dx / (dist || 1);
+      const ny = dy / (dist || 1);
+      playerShip.vx += nx * 0.45;
+      playerShip.vy += ny * 0.45;
+    }
+  }
+  if (inStorm) {
+    hudStatus.textContent = "Declination Storm!";
+  }
+}
+
+function drawStorms(t) {
+  for (const st of storms) {
+    const active = Math.sin(t * 0.45 + st.phase) > -0.25;
+    if (!active) continue;
+
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Swirling storm cloud
+    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, st.r);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.85)");
+    grad.addColorStop(0.65, "rgba(30, 58, 95, 0.55)");
+    grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating vortex rings
+    ctx.rotate(t * 2.2);
+    ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, st.r * 0.72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.restore();
+  }
 }
 
 requestAnimationFrame(drawOceanScene);
