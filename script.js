@@ -717,6 +717,17 @@ function resetGame() {
   playerShip.vy = 0;
   startTimeMs = null;
   elapsedSeconds = 0;
+  shoals.length = 0;
+  shoals.push(
+    { x: 260, y: 420, rx: 36, ry: 16, vx: 0.75, vy: 0.15 },
+    { x: 640, y: 470, rx: 42, ry: 18, vx: -0.65, vy: -0.12 },
+    { x: 460, y: 500, rx: 32, ry: 14, vx: 0.55, vy: -0.18 }
+  );
+  storms.length = 0;
+  storms.push(
+    { x: 380, y: 445, r: 54, vx: 0.45, vy: 0.12, phase: 0 },
+    { x: 610, y: 465, r: 48, vx: -0.4, vy: -0.1, phase: 2.1 }
+  );
   winOverlay.classList.add("hidden");
   loseOverlay.classList.add("hidden");
   hudStatus.textContent = "Sailing";
@@ -1466,6 +1477,17 @@ function resetGame() {
   playerShip.vy = 0;
   startTimeMs = null;
   elapsedSeconds = 0;
+  shoals.length = 0;
+  shoals.push(
+    { x: 260, y: 420, rx: 36, ry: 16, vx: 0.75, vy: 0.15 },
+    { x: 640, y: 470, rx: 42, ry: 18, vx: -0.65, vy: -0.12 },
+    { x: 460, y: 500, rx: 32, ry: 14, vx: 0.55, vy: -0.18 }
+  );
+  storms.length = 0;
+  storms.push(
+    { x: 380, y: 445, r: 54, vx: 0.45, vy: 0.12, phase: 0 },
+    { x: 610, y: 465, r: 48, vx: -0.4, vy: -0.1, phase: 2.1 }
+  );
   winOverlay.classList.add("hidden");
   loseOverlay.classList.add("hidden");
   hudStatus.textContent = "Sailing";
@@ -2193,6 +2215,17 @@ function resetGame() {
   playerShip.vy = 0;
   startTimeMs = null;
   elapsedSeconds = 0;
+  shoals.length = 0;
+  shoals.push(
+    { x: 260, y: 420, rx: 36, ry: 16, vx: 0.75, vy: 0.15 },
+    { x: 640, y: 470, rx: 42, ry: 18, vx: -0.65, vy: -0.12 },
+    { x: 460, y: 500, rx: 32, ry: 14, vx: 0.55, vy: -0.18 }
+  );
+  storms.length = 0;
+  storms.push(
+    { x: 380, y: 445, r: 54, vx: 0.45, vy: 0.12, phase: 0 },
+    { x: 610, y: 465, r: 48, vx: -0.4, vy: -0.1, phase: 2.1 }
+  );
   winOverlay.classList.add("hidden");
   loseOverlay.classList.add("hidden");
   hudStatus.textContent = "Sailing";
@@ -2944,6 +2977,17 @@ function resetGame() {
   playerShip.vy = 0;
   startTimeMs = null;
   elapsedSeconds = 0;
+  shoals.length = 0;
+  shoals.push(
+    { x: 260, y: 420, rx: 36, ry: 16, vx: 0.75, vy: 0.15 },
+    { x: 640, y: 470, rx: 42, ry: 18, vx: -0.65, vy: -0.12 },
+    { x: 460, y: 500, rx: 32, ry: 14, vx: 0.55, vy: -0.18 }
+  );
+  storms.length = 0;
+  storms.push(
+    { x: 380, y: 445, r: 54, vx: 0.45, vy: 0.12, phase: 0 },
+    { x: 610, y: 465, r: 48, vx: -0.4, vy: -0.1, phase: 2.1 }
+  );
   winOverlay.classList.add("hidden");
   loseOverlay.classList.add("hidden");
   hudStatus.textContent = "Sailing";
@@ -3740,6 +3784,17 @@ function resetGame() {
   playerShip.vy = 0;
   startTimeMs = null;
   elapsedSeconds = 0;
+  shoals.length = 0;
+  shoals.push(
+    { x: 260, y: 420, rx: 36, ry: 16, vx: 0.75, vy: 0.15 },
+    { x: 640, y: 470, rx: 42, ry: 18, vx: -0.65, vy: -0.12 },
+    { x: 460, y: 500, rx: 32, ry: 14, vx: 0.55, vy: -0.18 }
+  );
+  storms.length = 0;
+  storms.push(
+    { x: 380, y: 445, r: 54, vx: 0.45, vy: 0.12, phase: 0 },
+    { x: 610, y: 465, r: 48, vx: -0.4, vy: -0.1, phase: 2.1 }
+  );
   winOverlay.classList.add("hidden");
   loseOverlay.classList.add("hidden");
   hudStatus.textContent = "Sailing";
@@ -4521,6 +4576,17 @@ function resetGame() {
   playerShip.vy = 0;
   startTimeMs = null;
   elapsedSeconds = 0;
+  shoals.length = 0;
+  shoals.push(
+    { x: 260, y: 420, rx: 36, ry: 16, vx: 0.75, vy: 0.15 },
+    { x: 640, y: 470, rx: 42, ry: 18, vx: -0.65, vy: -0.12 },
+    { x: 460, y: 500, rx: 32, ry: 14, vx: 0.55, vy: -0.18 }
+  );
+  storms.length = 0;
+  storms.push(
+    { x: 380, y: 445, r: 54, vx: 0.45, vy: 0.12, phase: 0 },
+    { x: 610, y: 465, r: 48, vx: -0.4, vy: -0.1, phase: 2.1 }
+  );
   winOverlay.classList.add("hidden");
   loseOverlay.classList.add("hidden");
   hudStatus.textContent = "Sailing";
