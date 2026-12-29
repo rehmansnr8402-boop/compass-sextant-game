@@ -130,6 +130,7 @@ let shoalHitTimer = 0;
 
 let score = 0;
 let currentLevel = 1;
+let levelCrossings = 0;
 let hull = 3;
 let gameOver = false;
 let levelWon = false;
@@ -559,9 +560,11 @@ function updateSeaLane() {
         continue;
       }
       score += 100;
+      levelCrossings += 1;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
-      if ((currentLevel === 1 && score >= 200) || (currentLevel === 2 && score >= 400) || (currentLevel === 3 && score >= 600)) {
+      const requiredCrossings = currentLevel === 3 ? 1 : 2;
+      if (levelCrossings >= requiredCrossings) {
         levelWon = true;
         winHeading.textContent = currentLevel === 3 ? "Voyage Complete!" : `Level ${currentLevel} Complete!`;
         winSummary.textContent = `Score: ${score} | Time: ${hudTimer.textContent}`;
@@ -705,6 +708,7 @@ function drawGameOverOverlay(width, height) {
 function resetGame() {
   score = 0;
   currentLevel = 1;
+  levelCrossings = 0;
   hull = 3;
   gameOver = false;
   levelWon = false;
@@ -735,6 +739,7 @@ function resetGame() {
 
 nextLevelBtn.addEventListener("click", () => {
   levelWon = false;
+  levelCrossings = 0;
   winOverlay.classList.add("hidden");
   if (currentLevel === 1) {
     currentLevel = 2;
@@ -759,6 +764,7 @@ nextLevelBtn.addEventListener("click", () => {
 
 retryLevelBtn.addEventListener("click", () => {
   gameOver = false;
+  levelCrossings = 0;
   loseOverlay.classList.add("hidden");
   hull = 3;
   battery1 = 100;
@@ -1319,9 +1325,11 @@ function updateSeaLane() {
         continue;
       }
       score += 100;
+      levelCrossings += 1;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
-      if ((currentLevel === 1 && score >= 200) || (currentLevel === 2 && score >= 400) || (currentLevel === 3 && score >= 600)) {
+      const requiredCrossings = currentLevel === 3 ? 1 : 2;
+      if (levelCrossings >= requiredCrossings) {
         levelWon = true;
         winHeading.textContent = currentLevel === 3 ? "Voyage Complete!" : `Level ${currentLevel} Complete!`;
         winSummary.textContent = `Score: ${score} | Time: ${hudTimer.textContent}`;
@@ -1465,6 +1473,7 @@ function drawGameOverOverlay(width, height) {
 function resetGame() {
   score = 0;
   currentLevel = 1;
+  levelCrossings = 0;
   hull = 3;
   gameOver = false;
   levelWon = false;
@@ -1495,6 +1504,7 @@ function resetGame() {
 
 nextLevelBtn.addEventListener("click", () => {
   levelWon = false;
+  levelCrossings = 0;
   winOverlay.classList.add("hidden");
   if (currentLevel === 1) {
     currentLevel = 2;
@@ -1519,6 +1529,7 @@ nextLevelBtn.addEventListener("click", () => {
 
 retryLevelBtn.addEventListener("click", () => {
   gameOver = false;
+  levelCrossings = 0;
   loseOverlay.classList.add("hidden");
   hull = 3;
   battery1 = 100;
@@ -2057,9 +2068,11 @@ function updateSeaLane() {
         continue;
       }
       score += 100;
+      levelCrossings += 1;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
-      if ((currentLevel === 1 && score >= 200) || (currentLevel === 2 && score >= 400) || (currentLevel === 3 && score >= 600)) {
+      const requiredCrossings = currentLevel === 3 ? 1 : 2;
+      if (levelCrossings >= requiredCrossings) {
         levelWon = true;
         winHeading.textContent = currentLevel === 3 ? "Voyage Complete!" : `Level ${currentLevel} Complete!`;
         winSummary.textContent = `Score: ${score} | Time: ${hudTimer.textContent}`;
@@ -2203,6 +2216,7 @@ function drawGameOverOverlay(width, height) {
 function resetGame() {
   score = 0;
   currentLevel = 1;
+  levelCrossings = 0;
   hull = 3;
   gameOver = false;
   levelWon = false;
@@ -2233,6 +2247,7 @@ function resetGame() {
 
 nextLevelBtn.addEventListener("click", () => {
   levelWon = false;
+  levelCrossings = 0;
   winOverlay.classList.add("hidden");
   if (currentLevel === 1) {
     currentLevel = 2;
@@ -2257,6 +2272,7 @@ nextLevelBtn.addEventListener("click", () => {
 
 retryLevelBtn.addEventListener("click", () => {
   gameOver = false;
+  levelCrossings = 0;
   loseOverlay.classList.add("hidden");
   hull = 3;
   battery1 = 100;
@@ -2819,9 +2835,11 @@ function updateSeaLane() {
         continue;
       }
       score += 100;
+      levelCrossings += 1;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
-      if ((currentLevel === 1 && score >= 200) || (currentLevel === 2 && score >= 400) || (currentLevel === 3 && score >= 600)) {
+      const requiredCrossings = currentLevel === 3 ? 1 : 2;
+      if (levelCrossings >= requiredCrossings) {
         levelWon = true;
         winHeading.textContent = currentLevel === 3 ? "Voyage Complete!" : `Level ${currentLevel} Complete!`;
         winSummary.textContent = `Score: ${score} | Time: ${hudTimer.textContent}`;
@@ -2965,6 +2983,7 @@ function drawGameOverOverlay(width, height) {
 function resetGame() {
   score = 0;
   currentLevel = 1;
+  levelCrossings = 0;
   hull = 3;
   gameOver = false;
   levelWon = false;
@@ -2995,6 +3014,7 @@ function resetGame() {
 
 nextLevelBtn.addEventListener("click", () => {
   levelWon = false;
+  levelCrossings = 0;
   winOverlay.classList.add("hidden");
   if (currentLevel === 1) {
     currentLevel = 2;
@@ -3019,6 +3039,7 @@ nextLevelBtn.addEventListener("click", () => {
 
 retryLevelBtn.addEventListener("click", () => {
   gameOver = false;
+  levelCrossings = 0;
   loseOverlay.classList.add("hidden");
   hull = 3;
   battery1 = 100;
@@ -3626,9 +3647,11 @@ function updateSeaLane() {
         continue;
       }
       score += 100;
+      levelCrossings += 1;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
-      if ((currentLevel === 1 && score >= 200) || (currentLevel === 2 && score >= 400) || (currentLevel === 3 && score >= 600)) {
+      const requiredCrossings = currentLevel === 3 ? 1 : 2;
+      if (levelCrossings >= requiredCrossings) {
         levelWon = true;
         winHeading.textContent = currentLevel === 3 ? "Voyage Complete!" : `Level ${currentLevel} Complete!`;
         winSummary.textContent = `Score: ${score} | Time: ${hudTimer.textContent}`;
@@ -3772,6 +3795,7 @@ function drawGameOverOverlay(width, height) {
 function resetGame() {
   score = 0;
   currentLevel = 1;
+  levelCrossings = 0;
   hull = 3;
   gameOver = false;
   levelWon = false;
@@ -3802,6 +3826,7 @@ function resetGame() {
 
 nextLevelBtn.addEventListener("click", () => {
   levelWon = false;
+  levelCrossings = 0;
   winOverlay.classList.add("hidden");
   if (currentLevel === 1) {
     currentLevel = 2;
@@ -3826,6 +3851,7 @@ nextLevelBtn.addEventListener("click", () => {
 
 retryLevelBtn.addEventListener("click", () => {
   gameOver = false;
+  levelCrossings = 0;
   loseOverlay.classList.add("hidden");
   hull = 3;
   battery1 = 100;
@@ -4418,9 +4444,11 @@ function updateSeaLane() {
         continue;
       }
       score += 100;
+      levelCrossings += 1;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
-      if ((currentLevel === 1 && score >= 200) || (currentLevel === 2 && score >= 400) || (currentLevel === 3 && score >= 600)) {
+      const requiredCrossings = currentLevel === 3 ? 1 : 2;
+      if (levelCrossings >= requiredCrossings) {
         levelWon = true;
         winHeading.textContent = currentLevel === 3 ? "Voyage Complete!" : `Level ${currentLevel} Complete!`;
         winSummary.textContent = `Score: ${score} | Time: ${hudTimer.textContent}`;
@@ -4564,6 +4592,7 @@ function drawGameOverOverlay(width, height) {
 function resetGame() {
   score = 0;
   currentLevel = 1;
+  levelCrossings = 0;
   hull = 3;
   gameOver = false;
   levelWon = false;
@@ -4594,6 +4623,7 @@ function resetGame() {
 
 nextLevelBtn.addEventListener("click", () => {
   levelWon = false;
+  levelCrossings = 0;
   winOverlay.classList.add("hidden");
   if (currentLevel === 1) {
     currentLevel = 2;
@@ -4618,6 +4648,7 @@ nextLevelBtn.addEventListener("click", () => {
 
 retryLevelBtn.addEventListener("click", () => {
   gameOver = false;
+  levelCrossings = 0;
   loseOverlay.classList.add("hidden");
   hull = 3;
   battery1 = 100;
