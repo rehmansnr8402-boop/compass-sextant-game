@@ -190,7 +190,7 @@ function updatePlayerShip(width, height, horizonY) {
   if (keys.has("arrowdown") || keys.has("s")) ay += 1;
 
   const moving = ax !== 0 || ay !== 0;
-  const wantsDash = keys.has("shift") || keys.has(" ");
+  const wantsDash = keys.has(" ");
   const hasEnergy = battery1 > 0 || battery2 > 0;
   isDashing = moving && wantsDash && hasEnergy;
 
@@ -251,8 +251,8 @@ function drawPlayerShip(ship, t) {
   // Water wake
   const speed = Math.hypot(ship.vx, ship.vy);
   if (speed > 0.2) {
-    ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = isDashing ? "rgba(94, 234, 212, 0.85)" : "rgba(94, 234, 212, 0.35)";
+    ctx.lineWidth = isDashing ? 3 : 2;
     ctx.beginPath();
     ctx.moveTo(-16, -5);
     ctx.lineTo(-28 - speed * 3, -10 - Math.sin(t * 6) * 2);
@@ -435,7 +435,7 @@ function drawDualBatteryGauge() {
   ctx.fillStyle = "#f4ead2";
   ctx.font = "600 10px system-ui, sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText(isDashing ? "DASHING (SHIFT)" : "BATTERY (SHIFT)", x + 8, y + 12);
+  ctx.fillText(isDashing ? "DASHING (SPACE)" : "BATTERY (SPACE)", x + 8, y + 12);
 
   // Cell 1 & Cell 2
   const cells = [battery1, battery2];
@@ -667,7 +667,7 @@ function drawDualBatteryGauge() {
   ctx.fillStyle = "#f4ead2";
   ctx.font = "600 10px system-ui, sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText(isDashing ? "DASHING (SHIFT)" : "BATTERY (SHIFT)", x + 8, y + 12);
+  ctx.fillText(isDashing ? "DASHING (SPACE)" : "BATTERY (SPACE)", x + 8, y + 12);
 
   // Cell 1 & Cell 2
   const cells = [battery1, battery2];
@@ -877,7 +877,7 @@ function drawDualBatteryGauge() {
   ctx.fillStyle = "#f4ead2";
   ctx.font = "600 10px system-ui, sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText(isDashing ? "DASHING (SHIFT)" : "BATTERY (SHIFT)", x + 8, y + 12);
+  ctx.fillText(isDashing ? "DASHING (SPACE)" : "BATTERY (SPACE)", x + 8, y + 12);
 
   // Cell 1 & Cell 2
   const cells = [battery1, battery2];
@@ -1111,7 +1111,7 @@ function drawDualBatteryGauge() {
   ctx.fillStyle = "#f4ead2";
   ctx.font = "600 10px system-ui, sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText(isDashing ? "DASHING (SHIFT)" : "BATTERY (SHIFT)", x + 8, y + 12);
+  ctx.fillText(isDashing ? "DASHING (SPACE)" : "BATTERY (SPACE)", x + 8, y + 12);
 
   // Cell 1 & Cell 2
   const cells = [battery1, battery2];
@@ -1388,7 +1388,7 @@ function drawDualBatteryGauge() {
   ctx.fillStyle = "#f4ead2";
   ctx.font = "600 10px system-ui, sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText(isDashing ? "DASHING (SHIFT)" : "BATTERY (SHIFT)", x + 8, y + 12);
+  ctx.fillText(isDashing ? "DASHING (SPACE)" : "BATTERY (SPACE)", x + 8, y + 12);
 
   // Cell 1 & Cell 2
   const cells = [battery1, battery2];
@@ -1652,7 +1652,7 @@ function drawDualBatteryGauge() {
   ctx.fillStyle = "#f4ead2";
   ctx.font = "600 10px system-ui, sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText(isDashing ? "DASHING (SHIFT)" : "BATTERY (SHIFT)", x + 8, y + 12);
+  ctx.fillText(isDashing ? "DASHING (SPACE)" : "BATTERY (SPACE)", x + 8, y + 12);
 
   // Cell 1 & Cell 2
   const cells = [battery1, battery2];
