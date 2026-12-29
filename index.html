@@ -18,6 +18,7 @@
       <div class="header-controls">
         <p class="game-subtitle">Chart the open sea by starlight and horizon</p>
         <button type="button" class="btn btn-secondary btn-sm" id="soundToggleBtn" aria-pressed="true">Sound: On</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="instantRestartBtn">Restart</button>
       </div>
     </header>
 
@@ -64,6 +65,32 @@
           </ul>
           <div class="menu-actions">
             <button type="button" class="btn btn-primary" id="backToMenuBtn">Back to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Winning Screen Overlay -->
+      <div class="menu-overlay hidden" id="winOverlay" role="dialog" aria-label="Level Complete">
+        <div class="menu-card">
+          <span class="nautical-badge">Safe Harbor Reached</span>
+          <h2 class="menu-heading" id="winHeading">Level Complete!</h2>
+          <p class="menu-desc" id="winSummary">Score: 0 | Time: 00:00</p>
+          <div class="menu-actions">
+            <button type="button" class="btn btn-primary" id="nextLevelBtn">Next Level</button>
+            <button type="button" class="btn btn-secondary" id="winRestartBtn">Instant Restart</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Losing Screen Overlay -->
+      <div class="menu-overlay hidden" id="loseOverlay" role="dialog" aria-label="Shipwrecked">
+        <div class="menu-card">
+          <span class="nautical-badge badge-danger">Hull Breached</span>
+          <h2 class="menu-heading">Shipwrecked!</h2>
+          <p class="menu-desc" id="loseSummary">Score: 0 | Level 1</p>
+          <div class="menu-actions">
+            <button type="button" class="btn btn-primary" id="retryLevelBtn">Retry Level</button>
+            <button type="button" class="btn btn-secondary" id="loseRestartBtn">Instant Restart</button>
           </div>
         </div>
       </div>

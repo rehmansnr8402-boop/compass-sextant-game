@@ -13,6 +13,16 @@ const hudScore = document.getElementById("hudScore");
 const hudTimer = document.getElementById("hudTimer");
 const hudBattery = document.getElementById("hudBattery");
 const soundToggleBtn = document.getElementById("soundToggleBtn");
+const instantRestartBtn = document.getElementById("instantRestartBtn");
+const winOverlay = document.getElementById("winOverlay");
+const loseOverlay = document.getElementById("loseOverlay");
+const winHeading = document.getElementById("winHeading");
+const winSummary = document.getElementById("winSummary");
+const loseSummary = document.getElementById("loseSummary");
+const nextLevelBtn = document.getElementById("nextLevelBtn");
+const winRestartBtn = document.getElementById("winRestartBtn");
+const retryLevelBtn = document.getElementById("retryLevelBtn");
+const loseRestartBtn = document.getElementById("loseRestartBtn");
 
 let gameStarted = false;
 let soundEnabled = true;
@@ -122,6 +132,7 @@ let score = 0;
 let currentLevel = 1;
 let hull = 3;
 let gameOver = false;
+let levelWon = false;
 let rewardTimer = 0;
 let startTimeMs = null;
 let elapsedSeconds = 0;
@@ -244,7 +255,7 @@ function drawOceanScene(time = 0) {
 
   if (gameStarted) {
     if (!startTimeMs) startTimeMs = time;
-    if (!gameOver) {
+    if (!gameOver && !levelWon) {
       elapsedSeconds = Math.floor((time - startTimeMs) / 1000);
       updatePlayerShip(width, height, horizonY);
       updateAzimuthCompass();
@@ -267,12 +278,12 @@ function drawOceanScene(time = 0) {
     drawScoreBadge();
     drawDualBatteryGauge();
     drawLevelBadge(width);
-    if (gameOver) {
-      drawGameOverOverlay(width, height);
-    } else if (shoalWarning || shoalHitTimer > 0) {
-      drawShoalWarningBanner(width);
-    } else if (rewardTimer > 0) {
-      drawRewardBanner(width);
+    if (!gameOver && !levelWon) {
+      if (shoalWarning || shoalHitTimer > 0) {
+        drawShoalWarningBanner(width);
+      } else if (rewardTimer > 0) {
+        drawRewardBanner(width);
+      }
     }
   }
 
@@ -481,6 +492,8 @@ function updateShoals(width, height, horizonY) {
       playerShip.vy = (dy / dist) * 3.4;
       if (hull === 0) {
         gameOver = true;
+        loseSummary.textContent = `Score: ${score} | Level ${currentLevel}`;
+        loseOverlay.classList.remove("hidden");
       }
     } else if (warnDist <= 1) {
       shoalWarning = true;
@@ -548,16 +561,12 @@ function updateSeaLane() {
       score += 100;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
-      if (currentLevel === 1 && score >= 200) {
-        currentLevel = 2;
-        shoals.push(
-          { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
-          { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
-        );
-      } else if (currentLevel === 2 && score >= 400) {
-        currentLevel = 3;
-        shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
-        storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
+      if ((currentLevel === 1 && score >= 200) || (currentLevel === 2 && score >= 400) || (currentLevel === 3 && score >= 600)) {
+        levelWon = true;
+        winHeading.textContent = currentLevel === 3 ? "Voyage Complete!" : `Level ${currentLevel} Complete!`;
+        winSummary.textContent = `Score: ${score} | Time: ${hudTimer.textContent}`;
+        nextLevelBtn.style.display = currentLevel >= 3 ? "none" : "inline-block";
+        winOverlay.classList.remove("hidden");
       }
     }
   }
@@ -698,6 +707,7 @@ function resetGame() {
   currentLevel = 1;
   hull = 3;
   gameOver = false;
+  levelWon = false;
   battery1 = 100;
   battery2 = 100;
   shoalHitTimer = 0;
@@ -707,8 +717,52 @@ function resetGame() {
   playerShip.vy = 0;
   startTimeMs = null;
   elapsedSeconds = 0;
+  winOverlay.classList.add("hidden");
+  loseOverlay.classList.add("hidden");
   hudStatus.textContent = "Sailing";
 }
+
+nextLevelBtn.addEventListener("click", () => {
+  levelWon = false;
+  winOverlay.classList.add("hidden");
+  if (currentLevel === 1) {
+    currentLevel = 2;
+    shoals.push(
+      { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
+      { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
+    );
+  } else if (currentLevel === 2) {
+    currentLevel = 3;
+    shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
+    storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
+  }
+  hull = 3;
+  battery1 = 100;
+  battery2 = 100;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
+});
+
+retryLevelBtn.addEventListener("click", () => {
+  gameOver = false;
+  loseOverlay.classList.add("hidden");
+  hull = 3;
+  battery1 = 100;
+  battery2 = 100;
+  shoalHitTimer = 0;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
+});
+
+instantRestartBtn.addEventListener("click", resetGame);
+winRestartBtn.addEventListener("click", resetGame);
+loseRestartBtn.addEventListener("click", resetGame);
 
 function updateHUD() {
   const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
@@ -1187,6 +1241,8 @@ function updateShoals(width, height, horizonY) {
       playerShip.vy = (dy / dist) * 3.4;
       if (hull === 0) {
         gameOver = true;
+        loseSummary.textContent = `Score: ${score} | Level ${currentLevel}`;
+        loseOverlay.classList.remove("hidden");
       }
     } else if (warnDist <= 1) {
       shoalWarning = true;
@@ -1254,16 +1310,12 @@ function updateSeaLane() {
       score += 100;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
-      if (currentLevel === 1 && score >= 200) {
-        currentLevel = 2;
-        shoals.push(
-          { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
-          { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
-        );
-      } else if (currentLevel === 2 && score >= 400) {
-        currentLevel = 3;
-        shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
-        storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
+      if ((currentLevel === 1 && score >= 200) || (currentLevel === 2 && score >= 400) || (currentLevel === 3 && score >= 600)) {
+        levelWon = true;
+        winHeading.textContent = currentLevel === 3 ? "Voyage Complete!" : `Level ${currentLevel} Complete!`;
+        winSummary.textContent = `Score: ${score} | Time: ${hudTimer.textContent}`;
+        nextLevelBtn.style.display = currentLevel >= 3 ? "none" : "inline-block";
+        winOverlay.classList.remove("hidden");
       }
     }
   }
@@ -1404,6 +1456,7 @@ function resetGame() {
   currentLevel = 1;
   hull = 3;
   gameOver = false;
+  levelWon = false;
   battery1 = 100;
   battery2 = 100;
   shoalHitTimer = 0;
@@ -1413,8 +1466,52 @@ function resetGame() {
   playerShip.vy = 0;
   startTimeMs = null;
   elapsedSeconds = 0;
+  winOverlay.classList.add("hidden");
+  loseOverlay.classList.add("hidden");
   hudStatus.textContent = "Sailing";
 }
+
+nextLevelBtn.addEventListener("click", () => {
+  levelWon = false;
+  winOverlay.classList.add("hidden");
+  if (currentLevel === 1) {
+    currentLevel = 2;
+    shoals.push(
+      { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
+      { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
+    );
+  } else if (currentLevel === 2) {
+    currentLevel = 3;
+    shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
+    storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
+  }
+  hull = 3;
+  battery1 = 100;
+  battery2 = 100;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
+});
+
+retryLevelBtn.addEventListener("click", () => {
+  gameOver = false;
+  loseOverlay.classList.add("hidden");
+  hull = 3;
+  battery1 = 100;
+  battery2 = 100;
+  shoalHitTimer = 0;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
+});
+
+instantRestartBtn.addEventListener("click", resetGame);
+winRestartBtn.addEventListener("click", resetGame);
+loseRestartBtn.addEventListener("click", resetGame);
 
 function updateHUD() {
   const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
@@ -1871,6 +1968,8 @@ function updateShoals(width, height, horizonY) {
       playerShip.vy = (dy / dist) * 3.4;
       if (hull === 0) {
         gameOver = true;
+        loseSummary.textContent = `Score: ${score} | Level ${currentLevel}`;
+        loseOverlay.classList.remove("hidden");
       }
     } else if (warnDist <= 1) {
       shoalWarning = true;
@@ -1938,16 +2037,12 @@ function updateSeaLane() {
       score += 100;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
-      if (currentLevel === 1 && score >= 200) {
-        currentLevel = 2;
-        shoals.push(
-          { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
-          { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
-        );
-      } else if (currentLevel === 2 && score >= 400) {
-        currentLevel = 3;
-        shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
-        storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
+      if ((currentLevel === 1 && score >= 200) || (currentLevel === 2 && score >= 400) || (currentLevel === 3 && score >= 600)) {
+        levelWon = true;
+        winHeading.textContent = currentLevel === 3 ? "Voyage Complete!" : `Level ${currentLevel} Complete!`;
+        winSummary.textContent = `Score: ${score} | Time: ${hudTimer.textContent}`;
+        nextLevelBtn.style.display = currentLevel >= 3 ? "none" : "inline-block";
+        winOverlay.classList.remove("hidden");
       }
     }
   }
@@ -2088,6 +2183,7 @@ function resetGame() {
   currentLevel = 1;
   hull = 3;
   gameOver = false;
+  levelWon = false;
   battery1 = 100;
   battery2 = 100;
   shoalHitTimer = 0;
@@ -2097,8 +2193,52 @@ function resetGame() {
   playerShip.vy = 0;
   startTimeMs = null;
   elapsedSeconds = 0;
+  winOverlay.classList.add("hidden");
+  loseOverlay.classList.add("hidden");
   hudStatus.textContent = "Sailing";
 }
+
+nextLevelBtn.addEventListener("click", () => {
+  levelWon = false;
+  winOverlay.classList.add("hidden");
+  if (currentLevel === 1) {
+    currentLevel = 2;
+    shoals.push(
+      { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
+      { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
+    );
+  } else if (currentLevel === 2) {
+    currentLevel = 3;
+    shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
+    storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
+  }
+  hull = 3;
+  battery1 = 100;
+  battery2 = 100;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
+});
+
+retryLevelBtn.addEventListener("click", () => {
+  gameOver = false;
+  loseOverlay.classList.add("hidden");
+  hull = 3;
+  battery1 = 100;
+  battery2 = 100;
+  shoalHitTimer = 0;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
+});
+
+instantRestartBtn.addEventListener("click", resetGame);
+winRestartBtn.addEventListener("click", resetGame);
+loseRestartBtn.addEventListener("click", resetGame);
 
 function updateHUD() {
   const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
@@ -2579,6 +2719,8 @@ function updateShoals(width, height, horizonY) {
       playerShip.vy = (dy / dist) * 3.4;
       if (hull === 0) {
         gameOver = true;
+        loseSummary.textContent = `Score: ${score} | Level ${currentLevel}`;
+        loseOverlay.classList.remove("hidden");
       }
     } else if (warnDist <= 1) {
       shoalWarning = true;
@@ -2646,16 +2788,12 @@ function updateSeaLane() {
       score += 100;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
-      if (currentLevel === 1 && score >= 200) {
-        currentLevel = 2;
-        shoals.push(
-          { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
-          { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
-        );
-      } else if (currentLevel === 2 && score >= 400) {
-        currentLevel = 3;
-        shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
-        storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
+      if ((currentLevel === 1 && score >= 200) || (currentLevel === 2 && score >= 400) || (currentLevel === 3 && score >= 600)) {
+        levelWon = true;
+        winHeading.textContent = currentLevel === 3 ? "Voyage Complete!" : `Level ${currentLevel} Complete!`;
+        winSummary.textContent = `Score: ${score} | Time: ${hudTimer.textContent}`;
+        nextLevelBtn.style.display = currentLevel >= 3 ? "none" : "inline-block";
+        winOverlay.classList.remove("hidden");
       }
     }
   }
@@ -2796,6 +2934,7 @@ function resetGame() {
   currentLevel = 1;
   hull = 3;
   gameOver = false;
+  levelWon = false;
   battery1 = 100;
   battery2 = 100;
   shoalHitTimer = 0;
@@ -2805,8 +2944,52 @@ function resetGame() {
   playerShip.vy = 0;
   startTimeMs = null;
   elapsedSeconds = 0;
+  winOverlay.classList.add("hidden");
+  loseOverlay.classList.add("hidden");
   hudStatus.textContent = "Sailing";
 }
+
+nextLevelBtn.addEventListener("click", () => {
+  levelWon = false;
+  winOverlay.classList.add("hidden");
+  if (currentLevel === 1) {
+    currentLevel = 2;
+    shoals.push(
+      { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
+      { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
+    );
+  } else if (currentLevel === 2) {
+    currentLevel = 3;
+    shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
+    storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
+  }
+  hull = 3;
+  battery1 = 100;
+  battery2 = 100;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
+});
+
+retryLevelBtn.addEventListener("click", () => {
+  gameOver = false;
+  loseOverlay.classList.add("hidden");
+  hull = 3;
+  battery1 = 100;
+  battery2 = 100;
+  shoalHitTimer = 0;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
+});
+
+instantRestartBtn.addEventListener("click", resetGame);
+winRestartBtn.addEventListener("click", resetGame);
+loseRestartBtn.addEventListener("click", resetGame);
 
 function updateHUD() {
   const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
@@ -3332,6 +3515,8 @@ function updateShoals(width, height, horizonY) {
       playerShip.vy = (dy / dist) * 3.4;
       if (hull === 0) {
         gameOver = true;
+        loseSummary.textContent = `Score: ${score} | Level ${currentLevel}`;
+        loseOverlay.classList.remove("hidden");
       }
     } else if (warnDist <= 1) {
       shoalWarning = true;
@@ -3399,16 +3584,12 @@ function updateSeaLane() {
       score += 100;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
-      if (currentLevel === 1 && score >= 200) {
-        currentLevel = 2;
-        shoals.push(
-          { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
-          { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
-        );
-      } else if (currentLevel === 2 && score >= 400) {
-        currentLevel = 3;
-        shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
-        storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
+      if ((currentLevel === 1 && score >= 200) || (currentLevel === 2 && score >= 400) || (currentLevel === 3 && score >= 600)) {
+        levelWon = true;
+        winHeading.textContent = currentLevel === 3 ? "Voyage Complete!" : `Level ${currentLevel} Complete!`;
+        winSummary.textContent = `Score: ${score} | Time: ${hudTimer.textContent}`;
+        nextLevelBtn.style.display = currentLevel >= 3 ? "none" : "inline-block";
+        winOverlay.classList.remove("hidden");
       }
     }
   }
@@ -3549,6 +3730,7 @@ function resetGame() {
   currentLevel = 1;
   hull = 3;
   gameOver = false;
+  levelWon = false;
   battery1 = 100;
   battery2 = 100;
   shoalHitTimer = 0;
@@ -3558,8 +3740,52 @@ function resetGame() {
   playerShip.vy = 0;
   startTimeMs = null;
   elapsedSeconds = 0;
+  winOverlay.classList.add("hidden");
+  loseOverlay.classList.add("hidden");
   hudStatus.textContent = "Sailing";
 }
+
+nextLevelBtn.addEventListener("click", () => {
+  levelWon = false;
+  winOverlay.classList.add("hidden");
+  if (currentLevel === 1) {
+    currentLevel = 2;
+    shoals.push(
+      { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
+      { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
+    );
+  } else if (currentLevel === 2) {
+    currentLevel = 3;
+    shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
+    storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
+  }
+  hull = 3;
+  battery1 = 100;
+  battery2 = 100;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
+});
+
+retryLevelBtn.addEventListener("click", () => {
+  gameOver = false;
+  loseOverlay.classList.add("hidden");
+  hull = 3;
+  battery1 = 100;
+  battery2 = 100;
+  shoalHitTimer = 0;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
+});
+
+instantRestartBtn.addEventListener("click", resetGame);
+winRestartBtn.addEventListener("click", resetGame);
+loseRestartBtn.addEventListener("click", resetGame);
 
 function updateHUD() {
   const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
@@ -4070,6 +4296,8 @@ function updateShoals(width, height, horizonY) {
       playerShip.vy = (dy / dist) * 3.4;
       if (hull === 0) {
         gameOver = true;
+        loseSummary.textContent = `Score: ${score} | Level ${currentLevel}`;
+        loseOverlay.classList.remove("hidden");
       }
     } else if (warnDist <= 1) {
       shoalWarning = true;
@@ -4137,16 +4365,12 @@ function updateSeaLane() {
       score += 100;
       rewardTimer = 90;
       lane.targetSide = lane.targetSide === "right" ? "left" : "right";
-      if (currentLevel === 1 && score >= 200) {
-        currentLevel = 2;
-        shoals.push(
-          { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
-          { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
-        );
-      } else if (currentLevel === 2 && score >= 400) {
-        currentLevel = 3;
-        shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
-        storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
+      if ((currentLevel === 1 && score >= 200) || (currentLevel === 2 && score >= 400) || (currentLevel === 3 && score >= 600)) {
+        levelWon = true;
+        winHeading.textContent = currentLevel === 3 ? "Voyage Complete!" : `Level ${currentLevel} Complete!`;
+        winSummary.textContent = `Score: ${score} | Time: ${hudTimer.textContent}`;
+        nextLevelBtn.style.display = currentLevel >= 3 ? "none" : "inline-block";
+        winOverlay.classList.remove("hidden");
       }
     }
   }
@@ -4287,6 +4511,7 @@ function resetGame() {
   currentLevel = 1;
   hull = 3;
   gameOver = false;
+  levelWon = false;
   battery1 = 100;
   battery2 = 100;
   shoalHitTimer = 0;
@@ -4296,8 +4521,52 @@ function resetGame() {
   playerShip.vy = 0;
   startTimeMs = null;
   elapsedSeconds = 0;
+  winOverlay.classList.add("hidden");
+  loseOverlay.classList.add("hidden");
   hudStatus.textContent = "Sailing";
 }
+
+nextLevelBtn.addEventListener("click", () => {
+  levelWon = false;
+  winOverlay.classList.add("hidden");
+  if (currentLevel === 1) {
+    currentLevel = 2;
+    shoals.push(
+      { x: 340, y: 445, rx: 34, ry: 15, vx: 0.9, vy: 0.14 },
+      { x: 580, y: 410, rx: 38, ry: 16, vx: -0.85, vy: 0.16 }
+    );
+  } else if (currentLevel === 2) {
+    currentLevel = 3;
+    shoals.push({ x: 480, y: 450, rx: 36, ry: 16, vx: 1.05, vy: -0.2 });
+    storms.push({ x: 500, y: 430, r: 58, vx: 0.55, vy: 0.15, phase: 4.2 });
+  }
+  hull = 3;
+  battery1 = 100;
+  battery2 = 100;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
+});
+
+retryLevelBtn.addEventListener("click", () => {
+  gameOver = false;
+  loseOverlay.classList.add("hidden");
+  hull = 3;
+  battery1 = 100;
+  battery2 = 100;
+  shoalHitTimer = 0;
+  playerShip.x = 480;
+  playerShip.y = 440;
+  playerShip.vx = 0;
+  playerShip.vy = 0;
+  hudStatus.textContent = "Sailing";
+});
+
+instantRestartBtn.addEventListener("click", resetGame);
+winRestartBtn.addEventListener("click", resetGame);
+loseRestartBtn.addEventListener("click", resetGame);
 
 function updateHUD() {
   const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");

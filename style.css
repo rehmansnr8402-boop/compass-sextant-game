@@ -106,6 +106,10 @@ body {
   font-size: 0.8rem;
 }
 
+.badge-danger {
+  color: #f87171;
+}
+
 .canvas-frame {
   position: relative;
   width: 100%;
